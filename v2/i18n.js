@@ -1,7 +1,7 @@
 (function(root){"use strict";
 const dictionaries={
   "vi": {
-    "title": "Phoenix World · Đảo Ánh Sáng",
+    "title": "Kenny World · Đảo Ánh Sáng",
     "world": "Thế giới Phoenix 3D",
     "island": "ĐẢO ÁNH SÁNG · PROTOTYPE 0.1",
     "mainQuest": "NHIỆM VỤ CHÍNH",
@@ -66,7 +66,7 @@ const dictionaries={
     "q2ex": "Ánh sáng khúc xạ, tán sắc và phản xạ bên trong giọt nước trước khi đi tới mắt."
   },
   "en": {
-    "title": "Phoenix World · Island of Light",
+    "title": "Kenny World · Island of Light",
     "world": "Phoenix 3D world",
     "island": "ISLAND OF LIGHT · PROTOTYPE 0.1",
     "mainQuest": "MAIN QUEST",

@@ -3,7 +3,7 @@ const {MeshoptDecoder}=await import("./meshopt_decoder.module.js");
 await MeshoptDecoder.ready;
 const loader=new T.GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
-const urls=["../storybook/Millstream.glb","../storybook/Travellers.glb"];
+const urls=["../storybook/Millstream.glb","../storybook/Kenny-and-Phoenix.glb"];
 let loaded=0;
 const [landscape,actors]=await Promise.all(urls.map(async path=>{
   const model=await loader.loadAsync(new URL(path,import.meta.url).href);
@@ -33,7 +33,7 @@ function floor(x,z){
   const k=j*count+i;
   return (1-r)*((1-t)*heights[k]+t*heights[k+1])+r*((1-t)*heights[k+count]+t*heights[k+count+1]);
 }
-const hero=actors.scene.getObjectByName("FernScout");
+const hero=actors.scene.getObjectByName("Kenny");
 const mascot=actors.scene.getObjectByName("LanternPhoenix");
 scene.add(hero,mascot);
 hero.scale.setScalar(.9);
