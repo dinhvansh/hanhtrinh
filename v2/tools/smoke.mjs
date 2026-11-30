@@ -45,10 +45,29 @@ try{
  await test("Locale switch and persistence",async()=>{await page.locator("header [data-locale]").selectOption("vi");assert.equal(await page.locator("html").getAttribute("lang"),"vi");await page.reload();await page.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");assert.equal(await page.locator("#stars").innerText(),"1");assert.equal(await page.locator("html").getAttribute("lang"),"vi");assert.equal(await page.locator("#welcome").isVisible(),false)});
  await test("Mouse orbit settles after release",async()=>{
    await page.mouse.move(600,410);
-   await page.mouse.down();
+   await page.mouse.down({button:"right"});
    await page.mouse.move(700,420,{steps:4});
-   await page.mouse.up();
-   await page.waitForFunction(()=>Math.abs(Number(document.querySelector("#world").dataset.yaw)+.6)<.02);
+   await page.mouse.up({button:"right"});
+   await page.waitForFunction(()=>Math.abs(Number(document.querySelector("#world").dataset.yaw)+.5)<.02);
+   await page.mouse.wheel(0,-200);
+   await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.cameraDistance)<6);
+ });
+ await test("Pause and blur reset held movement",async()=>{
+   await page.keyboard.down("w");
+   await page.keyboard.press("Escape");
+   await page.locator("#pause").waitFor({state:"visible"});
+   const paused=await dataset();
+   await page.keyboard.press("Escape");
+   await page.locator("#pause").waitFor({state:"hidden"});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal((await dataset()).z,paused.z);
+   await page.keyboard.up("w");
+   await page.keyboard.down("w");
+   await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+   const stopped=await dataset();
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal((await dataset()).z,stopped.z);
+   await page.keyboard.up("w");
  });
  await test("No uncaught desktop page errors",async()=>assert.deepEqual(errors,[]));
  await page.close();

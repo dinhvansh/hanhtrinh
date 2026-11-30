@@ -1,8 +1,13 @@
+import { damp, tuning } from "../gameplay/motion.mjs";
+
 const kennyClips = {
   Unarmed_Idle: "Idle",
   Walking_A: "Walking",
   Running_A: "Running",
   Jump_Idle: "Regular_Jump",
+  Idle: "Idle", Walk: "Walking", Run: "Running",
+  JumpStart: "Regular_Jump", JumpLoop: "Regular_Jump", Fall: "Regular_Jump", Land: "Regular_Jump",
+  Interact: "Idle", Celebrate: "Idle",
 };
 
 function relaxedIdle(T, model, clip) {
@@ -90,6 +95,7 @@ export function makeActors(T, kenny, phoenix) {
   const localForward = new T.Vector3(0,0,1);
   if(head)localForward.applyQuaternion(head.getWorldQuaternion(worldHead).invert());
   let current, mood = "", moodLeft = 0, time = 0;
+  let previousState="", playback=1;
 
   function react(nextMood, duration = 1) {
     mood = nextMood;
@@ -102,17 +108,28 @@ export function makeActors(T, kenny, phoenix) {
     return Math.atan2(faceDirection.x,faceDirection.z);
   }
 
-  function pose(name, dt) {
+  function pose(name, dt, speed) {
     const next = actions[kennyClips[name]];
     if (current !== next) {
       if (current) {
-        current.fadeOut(.14);
-        next.reset().fadeIn(.14).play();
+        current.fadeOut(tuning.blend);
+        next.reset().fadeIn(tuning.blend).play();
       } else {
         next.play();
       }
       current = next;
+      playback=1;
     }
+    if(next===jump){
+      if(name==="Fall"&&previousState!==name)jump.time=Math.max(jump.time,jump.getClip().duration*.50);
+      if(name==="Land"&&previousState!==name)jump.time=Math.max(jump.time,jump.getClip().duration*.83);
+      jump.setEffectiveTimeScale(jump.getClip().duration/.92);
+    }else if(speed!==undefined && (name==="Walk"||name==="Run")){
+      const nominal=name==="Run"?tuning.run:tuning.walk;
+      playback=damp(playback,T.MathUtils.clamp(speed/nominal,.66,1.18),.20,dt);
+      next.setEffectiveTimeScale(playback);
+    }
+    previousState=name;
 
     if (head && time > 0) head.quaternion.copy(baseHead);
     heroMixer.update(dt);

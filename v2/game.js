@@ -1,3 +1,7 @@
+import {Action,createInput} from "./gameplay/input.mjs";
+import {createMovement,canOccupy,tuning} from "./gameplay/motion.mjs";
+import {createFollowCamera} from "./gameplay/camera.mjs";
+
 (function(){
 "use strict";
 const $=id=>document.getElementById(id), T=window.THREE, C=window.PhoenixCore, t=(key,params)=>window.phoenixI18n.t(key,params);
@@ -12,7 +16,7 @@ world.append(canvas); renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowQua
 renderer.shadowMap.enabled=!lowQuality;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene();scene.background=new T.Color(0xd4e1df);scene.fog=new T.Fog(0xd4e1df,21,77);
 
-const camera=new T.PerspectiveCamera(54,1,.1,160);
+const camera=new T.PerspectiveCamera(60,1,.1,160);
 const portraitCamera=new T.PerspectiveCamera(40,1,.06,20);
 const portraitLayer=1;
 portraitCamera.layers.set(portraitLayer);
@@ -112,6 +116,10 @@ land.visible=false;ocean.visible=false;player.visible=false;phoenix.visible=fals
 clouds.forEach(({g})=>g.visible=false);
 function discard(group){group.traverse(node=>{if(node.isMesh)node.geometry.dispose()});scene.remove(group)}
 let valley;
+const floor=(x,z)=>valley?.floor(x,z)??0;
+const movement=createMovement(player.position,{floor,obstacles});
+const follow=createFollowCamera(T,camera,{floor,obstacles});
+follow.reset(player.position);
 import("./art-slice/world.js").then(async ({buildValley})=>{
   const environment=new T.Group();
   valley=await buildValley(T,scene,undefined,environment);
@@ -124,18 +132,42 @@ import("./art-slice/world.js").then(async ({buildValley})=>{
   M.grass.map.dispose();
   stationRoot.position.y=valley.floor(station.x,station.z);
   obstacles.splice(0,obstacles.length,...valley.obstacles);
+  movement.reset();
+  follow.reset(player.position);
   report("environment","millstream");
 }).catch(error=>{console.warn("Valley assets unavailable",error);land.visible=true;ocean.visible=true;player.visible=true;phoenix.visible=true;clouds.forEach(({g})=>g.visible=true);loadLegacyAssets()});
-let guide=false,yaw=0,pitch=.36,targetYaw=0,targetPitch=.36,vy=0,grounded=true,step=0,lit=false,quizIndex=0,waiting=false,saveFailed=false;
-let vx=0,vz=0,cameraClearance=1;
+let guide=false,step=0,lit=false,quizIndex=0,waiting=false,saveFailed=false;
 let celebrationTime=0,celebrationTurn=0;
 let inspectingKenny=false;
 let studioBackground=null,studioHeading=0,studioYaw=0,studioYawGoal=0,studioZoom=0,studioCloseup=false;
-const keys=new Set();
 function refresh(){const done=C.stars(state);$("stars").textContent=done;$("objective").textContent=done?t("done"):t("objective");$("hint").textContent=done?t("hintDone"):guide?t("hintGuide"):t("hint");if(saveFailed)$("hint").textContent+=" · "+t("saveError");$("guide").textContent=guide?t("stopGuide"):t("guide")}
 function persist(){saveFailed=!C.save(storage,state);refresh()}
-function isModal(){return $("welcome").open||$("lesson").open}
-function clearInput(){keys.clear();drag=null;vx=0;vz=0;targetYaw=yaw;targetPitch=pitch}
+function isModal(){return $("welcome").open||$("lesson").open||$("pause").open}
+const input=createInput({
+  canvas, blocked:()=>inspectingKenny?"studio":isModal(),
+  onAction:handleAction,onReset:()=>{movement.stop();follow.stopOrbit()},
+  onStudioLook:dx=>{studioYawGoal-=dx*.012},
+});
+function clearInput(){input.clear()}
+function toggleFullscreen(){
+  const request=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+  request?.catch(()=>{});
+}
+function handleAction(action){
+  if(action===Action.Pause){
+    if($("pause").open){$("pause").close();return true}
+    if(!isModal()&&!inspectingKenny){clearInput();$("pause").showModal();return true}
+    return false;
+  }
+  if(action===Action.Interact)interact();
+  if(action===Action.SummonCompanion){guide=!guide;refresh()}
+  if(action===Action.Explore)follow.recenter(Math.atan2(player.position.x-station.x,player.position.z-station.z));
+  if(action===Action.Recenter)follow.recenter(movement.state.heading);
+  if(action===Action.Fullscreen)toggleFullscreen();
+}
+$("resume").onclick=()=>$("pause").close();
+$("fullscreen").hidden=!document.fullscreenEnabled;
+$("fullscreen").onclick=toggleFullscreen;
 const viewKenny=$("viewKenny");
 const kennyStudio=$("kennyStudio"),closeKennyStudio=$("closeKennyStudio");
 const fullBodyButton=$("kennyFull"),closeupButton=$("kennyFace");
@@ -186,15 +218,14 @@ addEventListener("keydown",e=>{
   }
 });
 function showWelcome(){$("name").value=state.name;clearInput();$("welcome").showModal()}
-for(const id of ["welcome","lesson"]){$(id).addEventListener("close",()=>{clearInput();canvas.focus({preventScroll:true})})}canvas.tabIndex=0;
+for(const id of ["welcome","lesson","pause"]){$(id).addEventListener("close",()=>{clearInput();canvas.focus({preventScroll:true})})}canvas.tabIndex=0;
 $("nameform").addEventListener("submit",e=>{e.preventDefault();state.name=$("name").value.trim().slice(0,24)||t("defaultName");persist();$("welcome").close()});
-$("profile").onclick=showWelcome;$("reset").onclick=()=>{if(confirm(t("resetConfirm"))){C.reset(storage);state=C.fresh();persist();player.position.set(0,0,10);vy=0;grounded=true;guide=false;refresh();showWelcome()}};
-$("guide").onclick=e=>{guide=!guide;refresh();if(e.detail>0)canvas.focus({preventScroll:true})};
-function jump(){if(!isModal()&&grounded){vy=5.6;grounded=false}}
-$("jump").onclick=jump;
+$("profile").onclick=showWelcome;$("reset").onclick=()=>{if(confirm(t("resetConfirm"))){C.reset(storage);state=C.fresh();persist();movement.reset(0,10);follow.reset(player.position);guide=false;refresh();showWelcome()}};
+$("guide").onclick=()=>{input.press(Action.SummonCompanion);canvas.focus({preventScroll:true})};
+$("jump").onclick=()=>input.press(Action.Jump);
 const distance=()=>Math.hypot(player.position.x-station.x,player.position.z-station.z);
-function interact(){if(isModal())return;if(distance()>3){$("near").textContent=t("far");return}valley?.react("thinking",1.6);clearInput();guide=false;refresh();quizIndex=0;lit=false;waiting=false;$("experiment").hidden=false;$("rays").setAttribute("opacity","0");$("light").disabled=false;$("answers").replaceChildren();$("feedback").textContent="";$("lessonTitle").textContent=t("lessonTitle");$("lessonText").textContent=t("lessonIntro");$("lesson").showModal()}
-$("interact").onclick=interact;$("close").onclick=()=>$("lesson").close();
+function interact(){if(isModal())return;if(distance()>tuning.interactDistance)return;valley?.react("thinking",1.6);clearInput();guide=false;refresh();quizIndex=0;lit=false;waiting=false;$("experiment").hidden=false;$("rays").setAttribute("opacity","0");$("light").disabled=false;$("answers").replaceChildren();$("feedback").textContent="";$("lessonTitle").textContent=t("lessonTitle");$("lessonText").textContent=t("lessonIntro");$("lesson").showModal()}
+$("interact").onclick=()=>input.press(Action.Interact);$("close").onclick=()=>$("lesson").close();
 const spectrum=$("spectrum");["#fd6a65","#ffa74f","#ffe46d","#8dde7b","#6ed9f5","#748ef9","#c487f4"].forEach((color,i)=>{const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d","M148 101 L"+(42+i*12)+" 132");p.setAttribute("stroke",color);p.setAttribute("stroke-width","3");p.setAttribute("fill","none");spectrum.append(p)});
 function showQuestion(){const item=C.quiz[quizIndex],q={q:t(item.q),options:item.options.map(key=>t(key)),answer:item.answer,explain:t(item.explain)};$("lessonText").textContent=q.q;$("answers").replaceChildren();$("feedback").textContent="";q.options.forEach((o,i)=>{let b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(waiting)return;if(i!==q.answer){$("feedback").textContent=t("retry")+" "+q.explain;return}waiting=true;$("feedback").textContent=t("correct")+" "+q.explain;[...$("answers").children].forEach(x=>x.disabled=true);let next=document.createElement("button");next.textContent=quizIndex+1<C.quiz.length?t("next"):t("claim");next.onclick=()=>{waiting=false;if(++quizIndex<C.quiz.length)showQuestion();else finish()};$("answers").append(next)};$("answers").append(b)})}
 $("light").onclick=()=>{if(lit)return;lit=true;$("rays").setAttribute("opacity","1");$("light").disabled=true;$("lessonText").textContent=t("lessonLit");$("answers").replaceChildren();let b=document.createElement("button");b.textContent=t("challenge");b.onclick=()=>{$("experiment").hidden=true;showQuestion()};$("answers").append(b)};
@@ -215,29 +246,10 @@ function finish(){
   };
   $("answers").append(back);
 }
-const moveKeys=new Set(["Shift","w","a","s","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," ","e"]);
-addEventListener("keydown",e=>{if(inspectingKenny||isModal()||["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moveKeys.has(k)||(k===" "&&e.target.tagName==="BUTTON"))return;e.preventDefault();if(k===" "){if(!e.repeat)jump()}else if(k==="e"){if(!e.repeat)interact()}else keys.add(k)});
-addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput()});
-let drag=null;
-canvas.addEventListener("pointerdown",e=>{
-  if(drag||e.button!==0||isModal())return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
-  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener("pointermove",e=>{
-  if(drag?.id!==e.pointerId)return;
-  if(inspectingKenny)studioYawGoal-=(e.clientX-drag.x)*.012;
-  else{
-    targetYaw-=(e.clientX-drag.x)*.006;
-    targetPitch=T.MathUtils.clamp(targetPitch+(e.clientY-drag.y)*.004,.18,.85);
-  }
-  drag.x=e.clientX;drag.y=e.clientY;
-});
-for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null});
-document.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!isModal())keys.add(k)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>keys.delete(k))});
-function allowed(x,z){return Math.hypot(x,z)<20.9&&(!valley||valley.floor(x,z)>-.30)&&!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.3)}
+document.querySelectorAll("[data-key]").forEach(button=>input.bindHold(button,button.dataset.key));
+function allowed(x,z){return canOccupy(x,z,floor,obstacles)}
 function guideTarget(x,z){const dx=station.x-x,dz=station.z-z,d=Math.hypot(dx,dz);if(d<2.2)return [station.x+1.4,station.z+1];const len=Math.min(3,d);const angles=[0,.45,-.45,.9,-.9,1.5,-1.5,2.2,-2.2];const theta=Math.atan2(dz,dx);for(const angle of angles){const a=theta+angle,tx=x+Math.cos(a)*len,tz=z+Math.sin(a)*len;if(allowed(tx,tz)&&[.25,.5,.75].every(f=>allowed(x+(tx-x)*f,z+(tz-z)*f)))return [tx,tz]}return [x,z]}
-const camOffset=new T.Vector3(),look=new T.Vector3(),target=new T.Vector3(),portraitTarget=new T.Vector3();
+const target=new T.Vector3(),portraitTarget=new T.Vector3();
 function resize(){
   const w=world.clientWidth,h=world.clientHeight;
   if(!w||!h)return;
@@ -271,40 +283,8 @@ function renderKennyStudio(dt){
     report("studioFace",valley.faceHeading().toFixed(3));
   }
 }
-look.set(player.position.x,1.65,player.position.z);
 const damp=T.MathUtils.damp;
-function movePlayer(ix,iz,speed,dt){
-  const length=Math.hypot(ix,iz)||1;
-  const sin=Math.sin(yaw),cos=Math.cos(yaw);
-  const goalX=(ix*cos+iz*sin)*speed/length;
-  const goalZ=(-ix*sin+iz*cos)*speed/length;
-  const rate=ix||iz?20:27;
-  const position=player.position;
-  let travelled=0;
-  // Small steps keep collision and jump height consistent during slow frames.
-  const slices=Math.max(1,Math.ceil(dt*60)), h=dt/slices;
-  for(let i=0;i<slices;i++){
-    vx=damp(vx,goalX,rate,h);
-    vz=damp(vz,goalZ,rate,h);
-    const dx=Math.abs(vx)>.025?vx*h:0, dz=Math.abs(vz)>.025?vz*h:0;
-    const x=position.x,z=position.z;
-    if(dx&&allowed(x+dx,z))position.x+=dx;
-    if(dz&&allowed(position.x,z+dz))position.z+=dz;
-    travelled+=Math.hypot(position.x-x,position.z-z);
-    if(!grounded){
-      position.y+=vy*h-7*h*h;
-      vy-=14*h;
-      if(position.y<=0){position.y=0;vy=0;grounded=true}
-    }
-  }
-  if(ix||iz){
-    const heading=Math.atan2(-goalX,-goalZ);
-    const turn=Math.atan2(Math.sin(heading-player.rotation.y),Math.cos(heading-player.rotation.y));
-    player.rotation.y+=turn*(1-Math.exp(-dt*19));
-  }
-  step+=travelled*2.6;
-  return travelled>dt*.28;
-}
+const fallbackLimbs=[...avatar.legs,...avatar.arms];
 let last=performance.now(),time=0,nearPrev=null;
 let slowFrames=0;
 function tick(now){
@@ -318,17 +298,21 @@ if(slowFrames>=7 && renderer.getPixelRatio()>.65){
 }
 time+=dt;requestAnimationFrame(tick);
 const paused=isModal()||inspectingKenny;
-yaw=damp(yaw,targetYaw,23,dt);pitch=damp(pitch,targetPitch,23,dt);
-const ix=(keys.has("d")||keys.has("ArrowRight")?1:0)-(keys.has("a")||keys.has("ArrowLeft")?1:0);
-const iz=(keys.has("s")||keys.has("ArrowDown")?1:0)-(keys.has("w")||keys.has("ArrowUp")?1:0);
-const running=keys.has("Shift")||touchDevice;const speed=running?6:4.5;
-const moving=!paused&&movePlayer(ix,iz,speed,dt);
-if(paused||ix||iz||!grounded)celebrationTime=0;
+const controls=input.sample();
+if(!paused)follow.orbit(controls,dt);
+const yaw=follow.yaw;
+const motion=paused?movement.state:movement.update(dt,controls,yaw);
+player.rotation.y=motion.heading;
+const moving=!paused&&motion.speed>.18,grounded=motion.grounded;
+if(paused||controls.x||controls.z||!grounded)celebrationTime=0;
 else celebrationTime=Math.max(0,celebrationTime-dt);
-const swing=moving&&grounded?Math.sin(step)*.62:0;const ease=1-Math.exp(-dt*12);
-const poses=grounded?[swing,-swing,-swing*.8,swing*.8]:[-.42,.29,-.65,-.65];
-[...avatar.legs,...avatar.arms].forEach((limb,i)=>{limb.rotation.x+=(poses[i]-limb.rotation.x)*ease});avatar.body.position.y=grounded?(moving?Math.abs(Math.sin(step))*.042:Math.sin(time*2)*.012):.025;
-avatar.head.rotation.z=moving?Math.sin(step)*.035:Math.sin(time*1.6)*.025;avatar.body.rotation.x+=( (moving?.075:0)-avatar.body.rotation.x)*ease;
+if(!valley){
+  step+=motion.distance*2.6;
+  const swing=moving&&grounded?Math.sin(step)*.62:0,ease=1-Math.exp(-dt*12);
+  const poses=grounded?[swing,-swing,-swing*.8,swing*.8]:[-.42,.29,-.65,-.65];
+  fallbackLimbs.forEach((limb,i)=>{limb.rotation.x+=(poses[i]-limb.rotation.x)*ease});
+  avatar.body.position.y=grounded?(moving?Math.abs(Math.sin(step))*.042:Math.sin(time*2)*.012):.025;
+}
 clouds.forEach(({g,x},i)=>g.position.x=x+Math.sin(time*.09+i)*1.8);
 if(guide){const [x,z]=guideTarget(player.position.x,player.position.z);target.set(x,.67+Math.sin(time*2.5)*.085,z)}else target.set(player.position.x+Math.cos(yaw)*1.65-Math.sin(yaw)*1.05,player.position.y+.64+Math.sin(time*2.5)*.085,player.position.z-Math.sin(yaw)*1.65-Math.cos(yaw)*1.05);
 if(!paused)phoenix.position.lerp(target,1-Math.exp(-dt*3.7));// Face the camera when accompanying the player; smooth turn, no abrupt spins.
@@ -337,10 +321,10 @@ crystal.rotation.y+=dt*.65;crystal.position.y=1.5+Math.sin(time*2)*.13;marker.po
 if(valley){
   valley.animateEnvironment(dt);
   valley.hero.position.copy(player.position);
-  valley.hero.position.y+=valley.floor(player.position.x,player.position.z);
+  valley.hero.position.y+=motion.ground;
   const heading=player.rotation.y+Math.PI;
   valley.hero.rotation.y=heading+celebrationTurn;
-  valley.pose(!grounded&&!inspectingKenny?"Jump_Idle":moving?(running?"Running_A":"Walking_A"):"Unarmed_Idle",dt);
+  valley.pose(inspectingKenny?"Idle":$("lesson").open?"Interact":celebrationTime>0?"Celebrate":motion.animation,dt,motion.speed);
   // Turn the visible model for the smile without changing movement or camera.
   const difference=celebrationTime>0?yaw-valley.faceHeading():-celebrationTurn;
   celebrationTurn+=Math.atan2(Math.sin(difference),Math.cos(difference))*(1-Math.exp(-dt*12));
@@ -355,17 +339,10 @@ if(valley){
   valley.mascot.rotation.y=phoenix.rotation.y+Math.PI;
   valley.animateCompanion(dt);
 }
-const near=distance()<=3;if(near!==nearPrev){nearPrev=near;if(near)valley?.react("thinking",1.3);$("near").textContent=near?t("near"):t(touchDevice?"touchControls":"controls")}
-const range=touchDevice?10:8;camOffset.set(Math.sin(yaw)*Math.cos(pitch)*range,Math.sin(pitch)*range,Math.cos(yaw)*Math.cos(pitch)*range);
-look.x=player.position.x;look.z=player.position.z;
-const floorHeight=valley?.floor(look.x,look.z)??0;
-look.y=damp(look.y,player.position.y+floorHeight+1.65,10,dt);
-// Move the camera closer before an obstacle, then ease back out when the view clears.
-let cameraFactor=1;for(let f=.18;f<=1;f+=.08){const cx=look.x+camOffset.x*f,cz=look.z+camOffset.z*f,cy=look.y+camOffset.y*f;if(cy<4.8&&obstacles.some(o=>Math.hypot(cx-o.x,cz-o.z)<o.r+.15)){cameraFactor=Math.max(.2,f-.1);break}}
-cameraClearance=Math.min(cameraFactor,damp(cameraClearance,cameraFactor,7,dt));
-camera.position.copy(look).addScaledVector(camOffset,cameraClearance);camera.lookAt(look);
+const near=distance()<=tuning.interactDistance;if(near!==nearPrev){nearPrev=near;if(near)valley?.react("thinking",1.3);$("near").textContent=near?t("near"):t(touchDevice?"touchControls":"controls")}
+follow.follow(player.position,player.position.y+motion.ground,dt);
 if(inspectingKenny)renderKennyStudio(dt);else renderer.render(scene,camera);
-if(qa){report("ready","true");report("x",player.position.x.toFixed(2));report("y",player.position.y.toFixed(2));report("z",player.position.z.toFixed(2));report("yaw",yaw.toFixed(2));report("near",near);report("guide",guide)}}
+if(qa){report("ready","true");report("x",player.position.x.toFixed(2));report("y",player.position.y.toFixed(2));report("z",player.position.z.toFixed(2));report("yaw",yaw.toFixed(2));report("cameraDistance",follow.distance.toFixed(2));report("cameraClearance",follow.clearance.toFixed(2));report("motion",motion.animation);report("near",near);report("guide",guide)}}
 document.addEventListener("phoenix:locale",()=>{refresh();nearPrev=null;if(!isModal()&&!inspectingKenny)canvas.focus({preventScroll:true})});
 refresh();if(!state.name)showWelcome();requestAnimationFrame(tick);
 })();
