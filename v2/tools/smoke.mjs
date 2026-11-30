@@ -7,7 +7,7 @@ const browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-a
 const results=[];
 async function test(label,fn){await fn();results.push(label);console.log("PASS",label)}
 try{
- const page=await browser.newPage({viewport:{width:960,height:640}});page.setDefaultTimeout(45000);
+ const page=await browser.newPage({viewport:{width:1024,height:576}});page.setDefaultTimeout(45000);
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  const actorResponses=new Set();
  page.on("response",response=>{
@@ -22,8 +22,11 @@ try{
  });
  await test("English onboarding",async()=>{await page.locator("#welcome [data-locale]").selectOption("en");await page.locator("#name").fill("Explorer");await page.locator("#nameform button").click();assert.equal(await page.locator("html").getAttribute("lang"),"en");assert.equal(await page.locator("#welcome").isVisible(),false)});
  await page.screenshot({path:"qa-output/island-desktop.png"});
+ assert.equal(await page.locator("#worldInteract").isVisible(),false);
  await test("Guide and jump",async()=>{await page.locator("#guide").click();await page.waitForFunction(()=>document.querySelector("#world").dataset.guide==="true");await page.keyboard.press("Space");await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.y)>.15);await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.y)===0)});
  await test("Keyboard movement to station",async()=>{await page.keyboard.down("w");try{await page.waitForFunction(()=>document.querySelector("#world").dataset.near==="true",{},{timeout:60000})}finally{await page.keyboard.up("w")}assert(Number((await dataset()).z)<-7)});
+ await page.locator("#worldInteract").waitFor({state:"visible"});
+ await page.screenshot({path:"qa-output/desktop-station.png"});
  async function finishQuest(wrong=false){await page.keyboard.press("e");await page.locator("#lesson").waitFor({state:"visible"});await page.locator("#light").click();await page.locator("#answers button").click();if(wrong){await page.locator("#answers button").nth(0).click();assert.match(await page.locator("#feedback").innerText(),/Try again/)}await page.locator("#answers button").nth(1).click();await page.locator("#answers button").last().click();await page.locator("#answers button").nth(0).click();await page.locator("#answers button").last().click();assert.equal(await page.locator("#stars").innerText(),"1");await page.locator("#answers button").click()}
  await test("Rainbow experiment, retry and reward",async()=>{await finishQuest(true)});
  await test("Reward smile faces the camera and movement takes over",async()=>{
@@ -42,7 +45,29 @@ try{
    }finally{await page.keyboard.up("w")}
    await finishQuest();
  });
- await test("Locale switch and persistence",async()=>{await page.locator("header [data-locale]").selectOption("vi");assert.equal(await page.locator("html").getAttribute("lang"),"vi");await page.reload();await page.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");assert.equal(await page.locator("#stars").innerText(),"1");assert.equal(await page.locator("html").getAttribute("lang"),"vi");assert.equal(await page.locator("#welcome").isVisible(),false)});
+ await test("Locale switch and persistence",async()=>{
+   await page.keyboard.press("Escape");
+   await page.locator("#settingsButton").click();
+   await page.locator("#settings [data-locale]").selectOption("vi");
+   assert.equal(await page.locator("html").getAttribute("lang"),"vi");
+   await page.locator("#settings [data-pref=quality]").selectOption("low");
+   await page.reload();
+   await page.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");
+   assert.equal(await page.locator("#stars").innerText(),"1");
+   assert.equal(await page.locator("html").getAttribute("lang"),"vi");
+   assert.equal(await page.locator("#settings [data-pref=quality]").inputValue(),"low");
+   assert.equal(await page.locator("#welcome").isVisible(),false);
+ });
+ await test("Map and journal open from gameplay and reflect saved quest",async()=>{
+   await page.keyboard.press("m");
+   await page.locator("#mapPanel").waitFor({state:"visible"});
+   await page.locator("#mapSummary").filter({hasText:"20 m"}).waitFor({state:"visible"});
+   await page.keyboard.press("Escape");
+   await page.locator("#mapPanel").waitFor({state:"hidden"});
+   await page.keyboard.press("j");
+   assert.match(await page.locator("#journalStatus").innerText(),/Đã nhận Huy hiệu/);
+   await page.locator("#journal [data-close]").click();
+ });
  await test("Mouse orbit settles after release",async()=>{
    await page.mouse.move(600,410);
    await page.mouse.down({button:"right"});
@@ -71,8 +96,40 @@ try{
  });
  await test("No uncaught desktop page errors",async()=>assert.deepEqual(errors,[]));
  await page.close();
- const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const mobile=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const mobileErrors=[];mobile.on("pageerror",e=>mobileErrors.push(e.message));await mobile.goto(url+"?qa=1&quality=low",{waitUntil:"domcontentloaded",timeout:60000});
- await test("Mobile viewport and touch input",async()=>{await mobile.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");await mobile.waitForFunction(()=>document.querySelector('#world').dataset.environment==='millstream');await mobile.locator("#nameform button").tap();await mobile.locator(".touch").waitFor({state:"visible"});const b=await mobile.locator('[data-key="ArrowUp"]').boundingBox();const client=await mobile.context().newCDPSession(mobile);const p={x:b.x+b.width/2,y:b.y+b.height/2};await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[p]});try{await mobile.waitForFunction(()=>Number(document.querySelector("#world").dataset.z)<9.5)}finally{await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]})}await mobile.screenshot({path:"qa-output/island-mobile.png"});assert.deepEqual(mobileErrors,[])});
+ await test("Landscape joystick, camera and jump with simultaneous touch",async()=>{
+   const value=key=>mobile.locator("#world").getAttribute("data-"+key);
+   await mobile.waitForFunction(()=>document.querySelector("#world").dataset.environment==="millstream");
+   await mobile.locator("#nameform button").tap();
+   const pad=await mobile.locator("#joystick").boundingBox();
+   const jump=await mobile.locator("#jump").boundingBox();
+   const client=await mobile.context().newCDPSession(mobile);
+   const center={x:pad.x+pad.width/2,y:pad.y+pad.height/2,id:1};
+   const forward={...center,y:center.y-38};
+   const look={x:575,y:205,id:2}, swipe={...look,x:630};
+   const hop={x:jump.x+jump.width/2,y:jump.y+jump.height/2,id:3};
+   const dispatch=(type,...touchPoints)=>client.send("Input.dispatchTouchEvent",{type,touchPoints});
+   await dispatch("touchStart",center);
+   await dispatch("touchMove",forward);
+   try{
+     await mobile.waitForFunction(()=>Number(document.querySelector("#world").dataset.z)<9.5);
+     await dispatch("touchStart",forward,look);
+     await dispatch("touchMove",forward,swipe);
+     await dispatch("touchStart",forward,swipe,hop);
+     await dispatch("touchEnd",forward,swipe);
+     await mobile.waitForFunction(()=>{
+       const world=document.querySelector("#world").dataset;
+       return Number(world.y)>.12&&Math.abs(Number(world.yaw))>.08;
+     });
+   }finally{await dispatch("touchEnd")}
+   await mobile.waitForFunction(()=>document.querySelector("#world").dataset.motion==="Idle");
+   assert.equal(await mobile.locator("#joystick").getAttribute("data-active"),null);
+   const stop=await value("z");
+   await mobile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert(Math.abs(Number(await value("z"))-Number(stop))<=.03);
+   await mobile.screenshot({path:"qa-output/island-mobile.png"});
+   assert.deepEqual(mobileErrors,[]);
+ });
  console.log(JSON.stringify({passed:results.length,results},null,2));
 }finally{await browser.close()}

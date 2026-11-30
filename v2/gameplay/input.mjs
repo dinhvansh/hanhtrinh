@@ -17,11 +17,12 @@ const keyFor=event=>event.key.length===1?event.key.toLowerCase():event.key;
 
 export function createInput({canvas,blocked,onAction,onReset,onStudioLook}) {
   const keys=new Set(), pointers=new Map(), queued=new Set();
-  let drag=null,stickX=0,stickZ=0,dx=0,dy=0,zoom=0;
+  let drag=null,stickX=0,stickZ=0,dx=0,dy=0,zoom=0,clearStick=()=>{};
   const frame={x:0,z:0,dx:0,dy:0,zoom:0,jump:false,sprint:false};
   function clear() {
     keys.clear();pointers.clear();queued.clear();
     drag=null;stickX=stickZ=dx=dy=zoom=0;
+    clearStick();
     onReset();
   }
   function press(action) {
@@ -46,6 +47,7 @@ export function createInput({canvas,blocked,onAction,onReset,onStudioLook}) {
   canvas.addEventListener("pointerdown",event=>{
     const studio=blocked()==="studio";
     if(drag||(!studio&&blocked())||(event.pointerType==="mouse"&&event.button!==(studio?0:2)))return;
+    if(!studio&&event.pointerType==="touch"&&event.clientX<canvas.getBoundingClientRect().width*.48)return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,studio};
     canvas.setPointerCapture(event.pointerId);
   });
@@ -74,6 +76,33 @@ export function createInput({canvas,blocked,onAction,onReset,onStudioLook}) {
       button.addEventListener(event,e=>pointers.delete(e.pointerId));
     }
   }
+  function bindJoystick(base,thumb) {
+    let owner=null,cx=0,cy=0,radius=0;
+    clearStick=()=>{
+      owner=null;stickX=stickZ=0;
+      thumb.style.transform="";
+      base.removeAttribute("data-active");
+    };
+    function move(event) {
+      if(event.pointerId!==owner)return;
+      const x=(event.clientX-cx)/radius,z=(event.clientY-cy)/radius;
+      const length=Math.hypot(x,z),clamp=Math.max(1,length);
+      const dead=.17,power=length>dead?Math.min(1,(length-dead)/(1-dead))/length:0;
+      stickX=x*power;stickZ=z*power;
+      thumb.style.transform=`translate(${x/clamp*radius}px,${z/clamp*radius}px)`;
+    }
+    base.addEventListener("pointerdown",event=>{
+      if(owner!==null||blocked())return;
+      event.preventDefault();
+      const bounds=base.getBoundingClientRect();
+      radius=bounds.width*.33;cx=bounds.left+bounds.width/2;cy=bounds.top+bounds.height/2;
+      owner=event.pointerId;base.setPointerCapture(owner);base.dataset.active="true";move(event);
+    });
+    base.addEventListener("pointermove",move);
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]){
+      base.addEventListener(event,e=>{if(e.pointerId===owner)clearStick()});
+    }
+  }
   function sample() {
     frame.x=stickX;frame.z=stickZ;
     frame.sprint=keys.has("Shift");
@@ -88,5 +117,5 @@ export function createInput({canvas,blocked,onAction,onReset,onStudioLook}) {
     dx=dy=zoom=0;
     return frame;
   }
-  return {clear,press,sample,bindHold,setStick:(x,z)=>{stickX=x;stickZ=z}};
+  return {clear,press,sample,bindHold,bindJoystick};
 }
