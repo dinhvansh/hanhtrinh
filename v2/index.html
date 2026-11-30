@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Kenny World · Đảo Ánh Sáng</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="game-hud.css"></head>
+<body><main id="world" aria-label="Thế giới Phoenix 3D" data-i18n-aria="world"></main>
+<div id="gameHud" class="game-hud">
+  <section class="player-status">
+    <div class="kenny-avatar" aria-hidden="true"></div>
+    <div class="player-info">
+      <strong>Kenny</strong>
+      <small id="playerName"></small>
+      <progress id="questProgress" value="0" max="1" data-i18n-aria="questProgress" aria-label="Tiến độ nhiệm vụ"></progress>
+    </div>
+  </section>
+  <section class="quest-tracker">
+    <small><img class="hud-icon" src="assets/ui/kenny-v1/crystal.webp" alt="" draggable="false"> <span data-i18n="mainQuest">Nhiệm vụ chính</span></small>
+    <strong id="objective">Bí mật của cầu vồng</strong>
+    <span id="hint">Cùng Phoenix tìm trạm ánh sáng.</span>
+  </section>
+  <div id="compass" class="game-compass" aria-hidden="true"><span></span><span></span><b></b><span></span><span></span><i id="compassPin"><img class="hud-icon" src="assets/ui/kenny-v1/crystal.webp" alt="" draggable="false"></i></div>
+  <div class="game-corner">
+    <button type="button" id="mapButton" class="minimap" disabled data-i18n-aria="openMap" aria-label="Mở bản đồ"><canvas id="miniMap" width="192" height="192" aria-hidden="true"></canvas><span id="mapNorth" aria-hidden="true"></span><kbd aria-hidden="true">M</kbd></button>
+    <span class="star-count" aria-live="polite" data-i18n-aria="starsLabel" aria-label="Sao Phoenix"><img class="hud-icon" src="assets/ui/kenny-v1/reward-star.webp" alt="" draggable="false"> <b id="stars">0</b></span>
+  </div>
+  <div id="questMarker" class="quest-marker" hidden>
+    <button type="button" id="worldInteract" class="world-interact" hidden><img class="hud-icon" src="assets/ui/kenny-v1/interact.svg" alt="" draggable="false"><kbd aria-hidden="true">E</kbd><span data-i18n="inspectStation">Khám phá trạm</span></button>
+    <span id="questDistance" class="quest-distance"><img class="hud-icon" src="assets/ui/kenny-v1/crystal.webp" alt="" draggable="false"><span id="questRange"></span></span>
+  </div>
+  <div class="area-status">
+    <strong><img class="hud-icon" src="assets/ui/kenny-v1/map.webp" alt="" draggable="false"><span data-i18n="areaName">Thung lũng Cối Xay</span></strong>
+    <span id="notice" role="status" hidden></span>
+  </div>
+  <nav class="quick-actions" aria-label="Tác vụ" data-i18n-aria="quickActions">
+    <button type="button" id="guide"><span class="action-emblem" aria-hidden="true"><img class="hud-icon" src="assets/ui/kenny-v1/phoenix.webp" alt="" draggable="false"></span><kbd aria-hidden="true">Q</kbd><span data-i18n="phoenixAction">Phoenix</span></button>
+    <button type="button" id="explore"><span class="action-emblem" aria-hidden="true"><img class="hud-icon" src="assets/ui/kenny-v1/explore.webp" alt="" draggable="false"></span><kbd aria-hidden="true">F</kbd><span data-i18n="exploreAction">Khám phá</span></button>
+    <button type="button" id="journalButton"><span class="action-emblem" aria-hidden="true"><img class="hud-icon" src="assets/ui/kenny-v1/journal.webp" alt="" draggable="false"></span><kbd aria-hidden="true">J</kbd><span data-i18n="journalAction">Nhật ký</span></button>
+  </nav>
+  <button type="button" id="pauseButton" class="game-menu-button" data-i18n-aria="menu" aria-label="Menu"><kbd aria-hidden="true">Esc</kbd><span data-i18n="menu">Menu</span><img class="hud-icon" src="assets/ui/kenny-v1/pause.webp" alt="" draggable="false"></button>
+</div>
+<section id="kennyStudio" class="kenny-studio" aria-labelledby="kennyStudioTitle" hidden>
+  <header class="studio-heading">
+    <h1 id="kennyStudioTitle">Kenny</h1>
+    <p data-i18n="explorerOutfit">Bộ đồ nhà khám phá</p>
+  </header>
+  <button type="button" id="closeKennyStudio" class="studio-close" data-i18n="backToGame">Về góc chơi</button>
+  <div class="studio-tools">
+    <div class="studio-controls">
+      <button type="button" id="kennyLeft" aria-label="Xoay trái" data-i18n-aria="rotateLeft">↶</button>
+      <button type="button" id="kennyFull" aria-pressed="true" data-i18n="fullBody">Toàn thân</button>
+      <button type="button" id="kennyFace" aria-pressed="false" data-i18n="faceCloseup">Cận mặt</button>
+      <button type="button" id="kennyRight" aria-label="Xoay phải" data-i18n-aria="rotateRight">↷</button>
+    </div>
+    <p data-i18n="dragToInspect">Kéo nhân vật để xoay</p>
+  </div>
+</section>
+<div class="touch mobile-controls">
+  <div id="joystick" class="joystick" role="img" aria-label="Cần điều khiển" data-i18n-aria="move"><span id="joystickThumb"></span></div>
+  <div class="mobile-actions">
+    <button type="button" id="mobileGuide"><img class="hud-icon" src="assets/ui/kenny-v1/phoenix.webp" alt="" draggable="false"><span data-i18n="phoenixAction">Phoenix</span></button>
+    <button type="button" id="mobileSprint"><img class="hud-icon" src="assets/ui/kenny-v1/sprint.svg" alt="" draggable="false"><span data-i18n="sprint">Chạy</span></button>
+    <button type="button" id="jump"><img class="hud-icon" src="assets/ui/kenny-v1/jump.svg" alt="" draggable="false"><span data-i18n="jump">Nhảy</span></button>
+    <button type="button" id="interact" hidden><img class="hud-icon" src="assets/ui/kenny-v1/interact.svg" alt="" draggable="false"><span data-i18n="interact">Tương tác</span></button>
+  </div>
+</div>
+<dialog id="welcome">
+  <img class="welcome-art" src="storybook/kenny-welcome.webp" alt="" width="760" height="330">
+  <small data-i18n="welcomeLabel">CHÀO MỪNG NHÀ KHÁM PHÁ</small>
+  <h2 data-i18n="welcomeTitle">Hòn đảo đầu tiên của con!</h2>
+  <p data-i18n="welcomeText">Phoenix sẽ đồng hành cùng con tìm bí mật của ánh sáng. Con có thể tự do chạy nhảy và khám phá.</p>
+  <label class="locale-label"><span data-i18n="language">Ngôn ngữ</span> <select data-locale data-i18n-aria="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+  <form id="nameform"><label><span data-i18n="nickname">Biệt danh</span> <input id="name" maxlength="24" data-i18n-placeholder="defaultName" placeholder="Nhà khám phá" autocomplete="off"></label><button type="submit" data-i18n="start">Bắt đầu hành trình</button></form>
+</dialog>
+<dialog id="lesson"><button class="close" id="close" aria-label="Đóng" data-i18n-aria="close">×</button><small data-i18n="station">TRẠM KHOA HỌC 01</small><h2 id="lessonTitle" data-i18n="lessonTitle">Bí mật cầu vồng</h2><p id="lessonText"></p><div id="experiment"><svg viewBox="0 0 300 135" aria-label="Mô hình ánh sáng trắng đi qua giọt nước và tách thành màu" data-i18n-aria="diagram"><rect width="300" height="135" rx="15" fill="#17314c"/><circle cx="35" cy="47" r="18" fill="#ffd66e"/><circle cx="150" cy="68" r="35" fill="#8ee0ff" fill-opacity=".35" stroke="#b4e9ff" stroke-width="2"/><g id="rays" opacity="0"><path d="M53 47 L130 44 L179 73 L148 101" stroke="white" stroke-width="3" fill="none"/><g id="spectrum"></g></g></svg><p id="experimentResult" class="experiment-result" hidden></p><button id="light" data-i18n="light">Bật ánh sáng</button><p class="note" data-i18n="note">Mô hình minh họa, không mô phỏng quang học chính xác.</p></div><div id="answers"></div><p id="feedback" aria-live="polite"></p></dialog>
+<div id="fallback" hidden><h2 data-i18n="fallbackTitle">Thiết bị chưa hỗ trợ đồ họa 3D</h2><p data-i18n="fallbackText">Con vẫn có thể khám phá bằng phiên bản trước.</p><a href="../index.html?legacy" data-i18n="fallbackLink">Mở game V1</a></div>
+<dialog id="pause" class="game-panel" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle" data-i18n="paused">Tạm dừng</h2>
+  <div class="menu-grid">
+    <button type="button" id="resume" class="primary" data-i18n="resume">Chơi tiếp</button>
+    <button type="button" id="viewKenny" aria-expanded="false" aria-controls="kennyStudio" data-i18n="viewKenny" hidden>Xem Kenny</button>
+    <button type="button" id="pauseMap"><img class="hud-icon" src="assets/ui/kenny-v1/map.webp" alt="" draggable="false"><span data-i18n="openMap">Mở bản đồ</span></button>
+    <button type="button" id="pauseJournal"><img class="hud-icon" src="assets/ui/kenny-v1/journal.webp" alt="" draggable="false"><span data-i18n="journalAction">Nhật ký</span></button>
+    <button type="button" id="settingsButton"><img class="hud-icon" src="assets/ui/kenny-v1/settings.webp" alt="" draggable="false"><span data-i18n="settings">Cài đặt</span></button>
+  </div>
+</dialog>
+<dialog id="settings" class="game-panel" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle" data-i18n="settings">Cài đặt</h2>
+  <div class="settings-list">
+    <label><span data-i18n="language">Ngôn ngữ</span><select data-locale><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+    <label><span data-i18n="sensitivity">Độ nhạy camera</span><input data-pref="sensitivity" type="range" min=".5" max="1.8" step=".1" value="1"></label>
+    <label><span data-i18n="graphics">Đồ họa</span><select data-pref="quality"><option value="auto" data-i18n="qualityAuto">Tự động</option><option value="high" data-i18n="qualityHigh">Đẹp</option><option value="low" data-i18n="qualityLow">Nhẹ</option></select></label>
+    <label><span data-i18n="masterVolume">Âm lượng chung</span><input type="range" min="0" max="1" step=".05" data-pref="master"></label>
+    <label><span data-i18n="musicVolume">Nhạc nền</span><input type="range" min="0" max="1" step=".05" data-pref="music"></label>
+    <label><span data-i18n="sfxVolume">Hiệu ứng âm thanh</span><input type="range" min="0" max="1" step=".05" data-pref="sfx"></label>
+    <label><span data-i18n="reducedMotion">Giảm chuyển động</span><input data-pref="reduce" type="checkbox"></label>
+  </div>
+  <div class="menu-grid">
+    <button type="button" id="fullscreen" data-i18n="fullscreen">Toàn màn hình</button>
+    <button type="button" id="profile" data-i18n="profile">Đổi tên</button>
+    <button type="button" id="reset" class="danger" data-i18n="reset">Chơi lại</button>
+    <button type="button" id="closeSettings" data-i18n="close">Đóng</button>
+  </div>
+  <details class="controls-help"><summary data-i18n="helpControls">Cách điều khiển</summary><p data-i18n="desktopHelp"></p><p data-i18n="mobileHelp"></p></details>
+</dialog>
+<dialog id="mapPanel" class="game-panel map-panel" aria-labelledby="mapTitle">
+  <h2 id="mapTitle" data-i18n="areaName">Thung lũng Cối Xay</h2>
+  <canvas id="valleyMap" width="288" height="288" aria-hidden="true"></canvas>
+  <p id="mapSummary"></p>
+  <button type="button" data-close="mapPanel" data-i18n="close">Đóng</button>
+</dialog>
+<dialog id="journal" class="game-panel" aria-labelledby="journalTitle">
+  <h2 id="journalTitle" data-i18n="journalAction">Nhật ký</h2>
+  <div class="journal-entry"><strong data-i18n="objective">Bí mật của cầu vồng</strong><p id="journalStatus"></p></div>
+  <button type="button" data-close="journal" data-i18n="close">Đóng</button>
+</dialog>
+<script src="i18n.js"></script><script src="vendor/three.bundle.js"></script><script src="core.js"></script><script src="assets.js"></script><script type="module" src="game.js"></script></body></html>
