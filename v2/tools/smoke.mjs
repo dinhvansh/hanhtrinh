@@ -24,10 +24,16 @@ try{
  await page.screenshot({path:"qa-output/island-desktop.png"});
  assert.equal(await page.locator("#worldInteract").isVisible(),false);
  await test("Guide and jump",async()=>{await page.locator("#guide").click();await page.waitForFunction(()=>document.querySelector("#world").dataset.guide==="true");await page.keyboard.press("Space");await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.y)>.15);await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.y)===0)});
+ await test("Phoenix waits along the route and does not leave Kenny behind",async()=>{
+   await page.waitForFunction(()=>document.querySelector("#world").dataset.guideWaiting==="true");
+   const status=await dataset();
+   assert.equal(status.companion,"Guide");
+   assert(Number(status.companionGap)<5.6);
+ });
  await test("Keyboard movement to station",async()=>{await page.keyboard.down("w");try{await page.waitForFunction(()=>document.querySelector("#world").dataset.near==="true",{},{timeout:60000})}finally{await page.keyboard.up("w")}assert(Number((await dataset()).z)<-7)});
  await page.locator("#worldInteract").waitFor({state:"visible"});
  await page.screenshot({path:"qa-output/desktop-station.png"});
- async function finishQuest(wrong=false){await page.keyboard.press("e");await page.locator("#lesson").waitFor({state:"visible"});await page.locator("#light").click();await page.locator("#answers button").click();if(wrong){await page.locator("#answers button").nth(0).click();assert.match(await page.locator("#feedback").innerText(),/Try again/)}await page.locator("#answers button").nth(1).click();await page.locator("#answers button").last().click();await page.locator("#answers button").nth(0).click();await page.locator("#answers button").last().click();assert.equal(await page.locator("#stars").innerText(),"1");await page.locator("#answers button").click()}
+ async function finishQuest(wrong=false){await page.keyboard.press("e");await page.locator("#lesson").waitFor({state:"visible"});await page.locator("#light").click();if(wrong){await page.locator("#answers button").nth(0).click();assert.match(await page.locator("#feedback").innerText(),/Try again/)}await page.locator("#answers button").nth(1).click();await page.locator("#answers button").last().click();await page.locator("#answers button").nth(0).click();await page.locator("#answers button").last().click();assert.equal(await page.locator("#stars").innerText(),"1");await page.locator("#answers button").click()}
  await test("Rainbow experiment, retry and reward",async()=>{await finishQuest(true)});
  await test("Reward smile faces the camera and movement takes over",async()=>{
    await page.waitForFunction(()=>{

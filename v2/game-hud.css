@@ -107,6 +107,15 @@
 .map-panel canvas { width: min(100%, 288px); height: auto; margin: 0 auto; border: 2px solid #b7ab80; border-radius: 15px; }
 .journal-entry { padding: 12px; background: #f3edfb; border: 1px solid #dccaed; border-radius: 12px; margin: 12px 0; }
 .journal-entry p { margin: 6px 0 0; }
+.experiment-result { font-size: 13px; color: var(--forest); }
+#feedback[data-correct="true"] { color: #2d693d; }
+#feedback[data-correct="false"] { color: #8a3340; }
+#answers .primary { background: #65489a; color: white; }
+.area-status #notice {
+  justify-self: start; max-width: min(260px,38vw); padding: 5px 8px;
+  border: 1px solid var(--hud-line); border-radius: 7px; background: var(--hud-surface);
+  text-shadow: none;
+}
 .mobile-controls { display: none; }
 .joystick {
   position: relative; display: grid; place-items: center; width: 100px; height: 100px;

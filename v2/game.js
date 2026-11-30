@@ -1,8 +1,10 @@
 import {Action,createInput} from "./gameplay/input.mjs";
-import {createMovement,canOccupy,tuning} from "./gameplay/motion.mjs";
+import {createMovement,tuning} from "./gameplay/motion.mjs";
 import {createFollowCamera} from "./gameplay/camera.mjs";
 import {createHud} from "./gameplay/hud.mjs";
 import {loadPreferences} from "./gameplay/preferences.mjs";
+import {createCompanion} from "./gameplay/companion.mjs";
+import {createGameAudio,createGameParticles} from "./gameplay/feedback.mjs";
 
 (function(){
 "use strict";
@@ -11,6 +13,9 @@ let renderer;try{if(!T||!C)throw Error("Missing engine");renderer=new T.WebGLRen
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
 let state=C.load(storage);
 const preferences=loadPreferences(storage);
+const audio=createGameAudio(preferences.state);
+window.addEventListener("pointerdown",audio.unlock,{once:true});
+window.addEventListener("keydown",audio.unlock,{once:true});
 const world=$("world"), canvas=renderer.domElement;
 const qa=new URLSearchParams(location.search).has("qa"), touchDevice=matchMedia("(pointer: coarse)").matches, lowQuality=touchDevice||new URLSearchParams(location.search).get("quality")==="low";
 const systemMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -124,6 +129,8 @@ const floor=(x,z)=>valley?.floor(x,z)??0;
 const movement=createMovement(player.position,{floor,obstacles});
 const follow=createFollowCamera(T,camera,{floor,obstacles});
 const hud=createHud(T,{get:$,t,world,floor,obstacles,station});
+const companion=createCompanion(phoenix.position,floor,obstacles,station);
+const particles=createGameParticles(T,scene);
 follow.reset(player.position);
 import("./art-slice/world.js").then(async ({buildValley})=>{
   const environment=new T.Group();
@@ -137,6 +144,8 @@ import("./art-slice/world.js").then(async ({buildValley})=>{
   M.grass.map.dispose();
   stationRoot.position.y=valley.floor(station.x,station.z);
   obstacles.splice(0,obstacles.length,...valley.obstacles);
+  companion.refreshNavigation();
+  companion.reset(player.position);
   movement.reset();
   follow.reset(player.position);
   hud.rebuild();
@@ -174,6 +183,7 @@ function toggleFullscreen(){
 function openPanel(id,from){
   if(from)$(from).close();
   clearInput();
+  audio.play("menu");
   $(id).showModal();
 }
 function applyQuality(){
@@ -188,6 +198,7 @@ for(const field of document.querySelectorAll("[data-pref]")){
   field.addEventListener("input",()=>{
     preferences.update(key,field.type==="checkbox"?field.checked:field.value);
     if(key==="quality")applyQuality();
+    if(key==="master"||key==="music"||key==="sfx")audio.sync();
   });
 }
 function handleAction(action){
@@ -197,7 +208,10 @@ function handleAction(action){
     return false;
   }
   if(action===Action.Interact)interact();
-  if(action===Action.SummonCompanion){guide=!guide;refresh()}
+  if(action===Action.SummonCompanion){
+    guide=!guide;audio.play("call");refresh();
+    if(guide)hud.notice("guideCalled");
+  }
   if(action===Action.Explore){follow.recenter(Math.atan2(player.position.x-station.x,player.position.z-station.z));hud.notice("trailFound")}
   if(action===Action.OpenMap)openPanel("mapPanel");
   if(action===Action.OpenQuestLog)openPanel("journal");
@@ -275,7 +289,7 @@ for(const id of dialogIds)$(id).addEventListener("close",()=>{
 canvas.tabIndex=0;
 $("nameform").addEventListener("submit",e=>{e.preventDefault();state.name=$("name").value.trim().slice(0,24)||t("defaultName");persist();$("welcome").close()});
 $("profile").onclick=()=>{$("settings").close();showWelcome()};
-$("reset").onclick=()=>{if(confirm(t("resetConfirm"))){C.reset(storage);state=C.fresh();persist();movement.reset(0,10);follow.reset(player.position);guide=false;refresh();$("settings").close();showWelcome()}};
+$("reset").onclick=()=>{if(confirm(t("resetConfirm"))){C.reset(storage);state=C.fresh();persist();movement.reset(0,10);companion.reset(player.position);follow.reset(player.position);guide=false;refresh();$("settings").close();showWelcome()}};
 $("guide").onclick=()=>{input.press(Action.SummonCompanion);canvas.focus({preventScroll:true})};
 $("mobileGuide").onclick=()=>input.press(Action.SummonCompanion);
 $("jump").addEventListener("pointerdown",e=>{
@@ -283,11 +297,65 @@ $("jump").addEventListener("pointerdown",e=>{
 });
 $("jump").onclick=e=>{if(e.pointerType!=="touch")input.press(Action.Jump)};
 const distance=()=>Math.hypot(player.position.x-station.x,player.position.z-station.z);
-function interact(){if(isModal())return;if(distance()>tuning.interactDistance)return;valley?.react("thinking",1.6);clearInput();guide=false;refresh();quizIndex=0;lit=false;waiting=false;$("experiment").hidden=false;$("rays").setAttribute("opacity","0");$("light").disabled=false;$("answers").replaceChildren();$("feedback").textContent="";$("lessonTitle").textContent=t("lessonTitle");$("lessonText").textContent=t("lessonIntro");$("lesson").showModal()}
-$("interact").onclick=()=>input.press(Action.Interact);$("close").onclick=()=>$("lesson").close();
-const spectrum=$("spectrum");["#fd6a65","#ffa74f","#ffe46d","#8dde7b","#6ed9f5","#748ef9","#c487f4"].forEach((color,i)=>{const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d","M148 101 L"+(42+i*12)+" 132");p.setAttribute("stroke",color);p.setAttribute("stroke-width","3");p.setAttribute("fill","none");spectrum.append(p)});
-function showQuestion(){const item=C.quiz[quizIndex],q={q:t(item.q),options:item.options.map(key=>t(key)),answer:item.answer,explain:t(item.explain)};$("lessonText").textContent=q.q;$("answers").replaceChildren();$("feedback").textContent="";q.options.forEach((o,i)=>{let b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(waiting)return;if(i!==q.answer){$("feedback").textContent=t("retry")+" "+q.explain;return}waiting=true;$("feedback").textContent=t("correct")+" "+q.explain;[...$("answers").children].forEach(x=>x.disabled=true);let next=document.createElement("button");next.textContent=quizIndex+1<C.quiz.length?t("next"):t("claim");next.onclick=()=>{waiting=false;if(++quizIndex<C.quiz.length)showQuestion();else finish()};$("answers").append(next)};$("answers").append(b)})}
-$("light").onclick=()=>{if(lit)return;lit=true;$("rays").setAttribute("opacity","1");$("light").disabled=true;$("lessonText").textContent=t("lessonLit");$("answers").replaceChildren();let b=document.createElement("button");b.textContent=t("challenge");b.onclick=()=>{$("experiment").hidden=true;showQuestion()};$("answers").append(b)};
+function interact(){
+  if(isModal()||distance()>tuning.interactDistance)return;
+  valley?.react("thinking",1.6);
+  audio.play("interact");
+  clearInput();guide=false;refresh();quizIndex=0;lit=false;waiting=false;
+  $("experiment").hidden=false;
+  $("experimentResult").hidden=true;
+  $("experimentResult").textContent=t("lessonLit");
+  $("rays").setAttribute("opacity","0");$("light").disabled=false;
+  $("answers").replaceChildren();$("feedback").textContent="";
+  $("lessonTitle").textContent=t("lessonTitle");$("lessonText").textContent=t("lessonIntro");
+  $("lesson").showModal();
+}
+$("interact").onclick=()=>input.press(Action.Interact);
+$("close").onclick=()=>$("lesson").close();
+const spectrum=$("spectrum");
+["#fd6a65","#ffa74f","#ffe46d","#88d37b","#6ed9f5","#748ef9","#c487f4"].forEach((color,i)=>{
+  const ray=document.createElementNS("http://www.w3.org/2000/svg","path");
+  ray.setAttribute("d","M148 101 L"+(42+i*12)+" 132");
+  ray.setAttribute("stroke",color);ray.setAttribute("stroke-width","3");ray.setAttribute("fill","none");
+  spectrum.append(ray);
+});
+function showQuestion(){
+  const item=C.quiz[quizIndex],answers=$("answers");
+  $("lessonText").textContent=t(item.q);
+  answers.replaceChildren();$("feedback").textContent="";
+  for(const [i,key] of item.options.entries()){
+    const option=document.createElement("button");
+    option.textContent=t(key);
+    option.onclick=()=>{
+      if(waiting)return;
+      const correct=i===item.answer;
+      audio.play(correct?"correct":"retry");
+      $("feedback").textContent=t(correct?"correct":"retry")+" "+t(item.explain);
+      $("feedback").dataset.correct=String(correct);
+      if(!correct)return;
+      waiting=true;
+      for(const button of answers.children)button.disabled=true;
+      const next=document.createElement("button");
+      next.textContent=t(quizIndex+1<C.quiz.length?"next":"claim");
+      next.className="primary";
+      next.onclick=()=>{
+        waiting=false;$("experiment").hidden=true;
+        if(++quizIndex<C.quiz.length)showQuestion();else finish();
+      };
+      answers.append(next);next.focus({preventScroll:true});
+    };
+    answers.append(option);
+  }
+}
+$("light").onclick=()=>{
+  if(lit)return;
+  lit=true;
+  audio.play("interact");
+  $("rays").setAttribute("opacity","1");
+  $("light").disabled=true;
+  $("experimentResult").hidden=false;
+  showQuestion();
+};
 function finish(){
   const fresh=C.complete(state);
   persist();
@@ -301,15 +369,21 @@ function finish(){
   back.onclick=()=>{
     $("lesson").close();
     valley?.react("delighted",2.2);
-    if(fresh&&valley&&!reducedMotion.matches)celebrationTime=2.2;
+    if(fresh){
+      rewardTime=2.2;
+      audio.play("reward");
+      hud.notice("rewardToast");
+      if(!reducedMotion.matches){
+        if(valley)celebrationTime=2.2;
+        particles.emit(player.position.x,movement.state.ground+1.1,player.position.z,16,1.3,1.7);
+      }
+    }
   };
   $("answers").append(back);
 }
 input.bindJoystick($("joystick"),$("joystickThumb"));
 input.bindHold($("mobileSprint"),Action.Sprint);
-function allowed(x,z){return canOccupy(x,z,floor,obstacles)}
-function guideTarget(x,z){const dx=station.x-x,dz=station.z-z,d=Math.hypot(dx,dz);if(d<2.2)return [station.x+1.4,station.z+1];const len=Math.min(3,d);const angles=[0,.45,-.45,.9,-.9,1.5,-1.5,2.2,-2.2];const theta=Math.atan2(dz,dx);for(const angle of angles){const a=theta+angle,tx=x+Math.cos(a)*len,tz=z+Math.sin(a)*len;if(allowed(tx,tz)&&[.25,.5,.75].every(f=>allowed(x+(tx-x)*f,z+(tz-z)*f)))return [tx,tz]}return [x,z]}
-const target=new T.Vector3(),portraitTarget=new T.Vector3();
+const portraitTarget=new T.Vector3();
 function resize(){
   const w=world.clientWidth,h=world.clientHeight;
   if(!w||!h)return;
@@ -348,6 +422,7 @@ const damp=T.MathUtils.damp;
 const fallbackLimbs=[...avatar.legs,...avatar.arms];
 let last=performance.now(),time=0,nearPrev=null;
 let slowFrames=0;
+let rewardTime=0,stepDistance=0,trailTime=0,companionStatus="";
 function tick(now){
 const elapsed=(now-last)/1000;
 const dt=Math.min(.15,elapsed);
@@ -367,6 +442,21 @@ player.rotation.y=motion.heading;
 const moving=!paused&&motion.speed>.18,grounded=motion.grounded;
 if(paused||controls.x||controls.z||!grounded)celebrationTime=0;
 else celebrationTime=Math.max(0,celebrationTime-dt);
+if(!paused){
+  audio.update(time,false);
+  rewardTime=Math.max(0,rewardTime-dt);
+  if(motion.jumped){audio.play("jump");stepDistance=0}
+  if(motion.landed){
+    audio.play("land");
+    if(!reducedMotion.matches)particles.emit(player.position.x,motion.ground+.08,player.position.z,5);
+  }
+  if(grounded&&moving){
+    stepDistance+=motion.distance;
+    if(stepDistance>(motion.speed>3.5?1.04:.76)){
+      audio.play("step");stepDistance=0;
+    }
+  }
+}
 if(!valley){
   step+=motion.distance*2.6;
   const swing=moving&&grounded?Math.sin(step)*.62:0,ease=1-Math.exp(-dt*12);
@@ -375,8 +465,19 @@ if(!valley){
   avatar.body.position.y=grounded?(moving?Math.abs(Math.sin(step))*.042:Math.sin(time*2)*.012):.025;
 }
 clouds.forEach(({g,x},i)=>g.position.x=x+Math.sin(time*.09+i)*1.8);
-if(guide){const [x,z]=guideTarget(player.position.x,player.position.z);target.set(x,.67+Math.sin(time*2.5)*.085,z)}else target.set(player.position.x+Math.cos(yaw)*1.65-Math.sin(yaw)*1.05,player.position.y+.64+Math.sin(time*2.5)*.085,player.position.z-Math.sin(yaw)*1.65-Math.cos(yaw)*1.05);
-if(!paused)phoenix.position.lerp(target,1-Math.exp(-dt*3.7));// Face the camera when accompanying the player; smooth turn, no abrupt spins.
+const companionState=companion.update(dt,{
+  player:player.position,yaw,guide,walking:moving,interaction:$("lesson").open,
+  celebrate:rewardTime>0,paused,
+});
+if(!paused&&guide){
+  const status=companionState.waiting?"guideWait":distance()<=tuning.interactDistance?"guideArrive":"";
+  if(status!==companionStatus){companionStatus=status;if(status)hud.notice(status)}
+  trailTime-=dt;
+  if(companionState.moving&&trailTime<=0&&!reducedMotion.matches){
+    particles.emit(phoenix.position.x,companionState.ground+phoenix.position.y+.4,phoenix.position.z,1,.18,.11);
+    trailTime=.135;
+  }
+}else companionStatus="";
 const facing=Math.atan2(phoenix.position.x-camera.position.x,phoenix.position.z-camera.position.z);const turn=Math.atan2(Math.sin(facing-phoenix.rotation.y),Math.cos(facing-phoenix.rotation.y));phoenix.rotation.y+=turn*(1-Math.exp(-dt*7));
 crystal.rotation.y+=dt*.65;crystal.position.y=1.5+Math.sin(time*2)*.13;marker.position.y=3.3+Math.sin(time*3)*.19;diamond.rotation.y+=dt;
 if(valley){
@@ -396,10 +497,11 @@ if(valley){
     report("facingCamera",Math.cos(valley.faceHeading()-yaw).toFixed(2));
   }
   valley.mascot.position.copy(phoenix.position);
-  valley.mascot.position.y+=valley.floor(phoenix.position.x,phoenix.position.z);
+  valley.mascot.position.y+=companionState.ground;
   valley.mascot.rotation.y=phoenix.rotation.y+Math.PI;
   valley.animateCompanion(dt);
 }
+particles.update(dt,!paused&&!reducedMotion.matches);
 const near=distance()<=tuning.interactDistance;
 if(near!==nearPrev){
   nearPrev=near;
@@ -409,7 +511,7 @@ if(near!==nearPrev){
 follow.follow(player.position,player.position.y+motion.ground,dt);
 hud.update(dt,{camera,yaw,position:player.position,heading:motion.heading,near,paused,done:C.stars(state)});
 if(inspectingKenny)renderKennyStudio(dt);else renderer.render(scene,camera);
-if(qa){report("ready","true");report("x",player.position.x.toFixed(2));report("y",player.position.y.toFixed(2));report("z",player.position.z.toFixed(2));report("yaw",yaw.toFixed(2));report("cameraDistance",follow.distance.toFixed(2));report("cameraClearance",follow.clearance.toFixed(2));report("motion",motion.animation);report("near",near);report("guide",guide)}}
+if(qa){report("ready","true");report("x",player.position.x.toFixed(2));report("y",player.position.y.toFixed(2));report("z",player.position.z.toFixed(2));report("yaw",yaw.toFixed(2));report("cameraDistance",follow.distance.toFixed(2));report("cameraClearance",follow.clearance.toFixed(2));report("motion",motion.animation);report("near",near);report("guide",guide);report("companion",companionState.name);report("guideWaiting",companionState.waiting);report("companionGap",Math.hypot(phoenix.position.x-player.position.x,phoenix.position.z-player.position.z).toFixed(2))}}
 document.addEventListener("phoenix:locale",()=>{refresh();nearPrev=null;if(!isModal()&&!inspectingKenny)canvas.focus({preventScroll:true})});
 refresh();if(!state.name)showWelcome();requestAnimationFrame(tick);
 })();
