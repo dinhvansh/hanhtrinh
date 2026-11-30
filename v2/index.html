@@ -11,29 +11,29 @@
     </div>
   </section>
   <section class="quest-tracker">
-    <small><span aria-hidden="true">◆</span> <span data-i18n="mainQuest">Nhiệm vụ chính</span></small>
-    <strong id="objective" data-i18n="objective">Bí mật của cầu vồng</strong>
-    <span id="hint" data-i18n="hint">Cùng Phoenix tìm trạm ánh sáng.</span>
+    <small><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#crystal"/></svg> <span data-i18n="mainQuest">Nhiệm vụ chính</span></small>
+    <strong id="objective">Bí mật của cầu vồng</strong>
+    <span id="hint">Cùng Phoenix tìm trạm ánh sáng.</span>
   </section>
-  <div id="compass" class="game-compass" aria-hidden="true"><span></span><span></span><b>B</b><span></span><span></span><i id="compassPin">◆</i></div>
+  <div id="compass" class="game-compass" aria-hidden="true"><span></span><span></span><b></b><span></span><span></span><i id="compassPin"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#crystal"/></svg></i></div>
   <div class="game-corner">
-    <button type="button" id="mapButton" class="minimap" data-i18n-aria="openMap" aria-label="Mở bản đồ"><canvas id="miniMap" width="96" height="96" aria-hidden="true"></canvas></button>
-    <span class="star-count" aria-live="polite" data-i18n-aria="starsLabel" aria-label="Sao Phoenix"><span aria-hidden="true">★</span> <b id="stars">0</b></span>
+    <button type="button" id="mapButton" class="minimap" data-i18n-aria="openMap" aria-label="Mở bản đồ"><canvas id="miniMap" width="192" height="192" aria-hidden="true"></canvas><span id="mapNorth" aria-hidden="true"></span><kbd aria-hidden="true">M</kbd></button>
+    <span class="star-count" aria-live="polite" data-i18n-aria="starsLabel" aria-label="Sao Phoenix"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#star"/></svg> <b id="stars">0</b></span>
   </div>
   <div id="questMarker" class="quest-marker" hidden>
     <button type="button" id="worldInteract" class="world-interact" hidden><kbd>E</kbd><span data-i18n="inspectStation">Khám phá trạm</span></button>
-    <span id="questDistance" class="quest-distance"></span>
+    <span id="questDistance" class="quest-distance"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#crystal"/></svg><span id="questRange"></span></span>
   </div>
   <div class="area-status">
-    <strong data-i18n="areaName">Thung lũng Cối Xay</strong>
+    <strong><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#location"/></svg><span data-i18n="areaName">Thung lũng Cối Xay</span></strong>
     <span id="notice" role="status" hidden></span>
   </div>
   <nav class="quick-actions" aria-label="Tác vụ" data-i18n-aria="quickActions">
-    <button type="button" id="guide"><i aria-hidden="true">✦</i><kbd aria-hidden="true">Q</kbd><span data-i18n="phoenixAction">Phoenix</span></button>
-    <button type="button" id="explore"><i aria-hidden="true">◇</i><kbd aria-hidden="true">F</kbd><span data-i18n="exploreAction">Khám phá</span></button>
-    <button type="button" id="journalButton"><i aria-hidden="true">▣</i><kbd aria-hidden="true">J</kbd><span data-i18n="journalAction">Nhật ký</span></button>
+    <button type="button" id="guide"><i aria-hidden="true"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#phoenix"/></svg></i><kbd aria-hidden="true">Q</kbd><span data-i18n="phoenixAction">Phoenix</span></button>
+    <button type="button" id="explore"><i aria-hidden="true"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#explore"/></svg></i><kbd aria-hidden="true">F</kbd><span data-i18n="exploreAction">Khám phá</span></button>
+    <button type="button" id="journalButton"><i aria-hidden="true"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#journal"/></svg></i><kbd aria-hidden="true">J</kbd><span data-i18n="journalAction">Nhật ký</span></button>
   </nav>
-  <button type="button" id="pauseButton" class="game-menu-button" data-i18n-aria="menu" aria-label="Menu"><kbd aria-hidden="true">Esc</kbd><span data-i18n="menu">Menu</span><i aria-hidden="true">Ⅱ</i></button>
+  <button type="button" id="pauseButton" class="game-menu-button" data-i18n-aria="menu" aria-label="Menu"><kbd aria-hidden="true">Esc</kbd><span data-i18n="menu">Menu</span><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#pause"/></svg></button>
 </div>
 <section id="kennyStudio" class="kenny-studio" aria-labelledby="kennyStudioTitle" hidden>
   <header class="studio-heading">
@@ -54,10 +54,10 @@
 <div class="touch mobile-controls">
   <div id="joystick" class="joystick" role="img" aria-label="Cần điều khiển" data-i18n-aria="move"><span id="joystickThumb"></span></div>
   <div class="mobile-actions">
-    <button type="button" id="mobileGuide" data-i18n="phoenixAction">Phoenix</button>
-    <button type="button" id="mobileSprint" data-i18n="sprint">Chạy</button>
-    <button type="button" id="jump" data-i18n="jump">Nhảy</button>
-    <button type="button" id="interact" data-i18n="interact" hidden>Tương tác</button>
+    <button type="button" id="mobileGuide"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#phoenix"/></svg><span data-i18n="phoenixAction">Phoenix</span></button>
+    <button type="button" id="mobileSprint"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#sprint"/></svg><span data-i18n="sprint">Chạy</span></button>
+    <button type="button" id="jump"><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#jump"/></svg><span data-i18n="jump">Nhảy</span></button>
+    <button type="button" id="interact" hidden><svg class="hud-icon" aria-hidden="true"><use href="gameplay/ui-kit.svg#interact"/></svg><span data-i18n="interact">Tương tác</span></button>
   </div>
 </div>
 <dialog id="welcome">

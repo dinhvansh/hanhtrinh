@@ -2,7 +2,7 @@
 "use strict";
 const KEY="phoenix-world-v2",ID="rainbow-01";
 const fresh=()=>({version:1,name:"",completed:{}});
-function sanitize(x){if(!x||x.version!==1)return fresh();return {version:1,name:typeof x.name==="string"?x.name.trim().slice(0,24):"",completed:x.completed&&x.completed[ID]===true?{[ID]:true}:{}}}
+function sanitize(x){if(!x||x.version!==1)return fresh();return {version:1,name:typeof x.name==="string"?x.name.trim().slice(0,24):"",completed:x.completed&&x.completed[ID]===true?{[ID]:true}:{},...(x.defaultName===true?{defaultName:true}:{})}}
 function load(storage){try{return sanitize(JSON.parse(storage.getItem(KEY)))}catch{return fresh()}}
 function save(storage,state){try{storage.setItem(KEY,JSON.stringify(sanitize(state)));return true}catch{return false}}
 function reset(storage){try{storage.removeItem(KEY);return true}catch{return false}}

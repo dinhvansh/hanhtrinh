@@ -3,8 +3,8 @@ export const tuning = Object.freeze({
   step: 1/120, frameLimit: .12, gravity: 14, jumpSpeed: 5.5,
   jumpBuffer: .15, coyote: .10, maxStep: .42, drop: .17,
   playerRadius: .28, islandRadius: 20.9, floorLimit: -.30,
-  cameraDistance: 6.5, minZoom: 4, maxZoom: 7, cameraHeight: 1.12,
-  pitch: .35, minPitch: .20, maxPitch: .77, lookRate: .005, blend: .18,
+  cameraDistance: 5.9, minZoom: 4, maxZoom: 7, cameraHeight: 1.37,
+  pitch: .31, minPitch: .20, maxPitch: .77, lookRate: .005, blend: .18,
   interactDistance: 2.2,
 });
 

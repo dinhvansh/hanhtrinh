@@ -6,6 +6,19 @@ await mkdir("qa-output",{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
 const results=[];
 async function test(label,fn){await fn();results.push(label);console.log("PASS",label)}
+async function assertMapPainted(page,id){
+  const painted=await page.locator(id).evaluate(canvas=>{
+    const {width,height}=canvas;
+    const {data}=canvas.getContext("2d").getImageData(0,0,width,height);
+    const colors=new Set();
+    for(let i=0;i<data.length;i+=16){
+      if(data[i+3]===255)colors.add(data.slice(i,i+3).join(","));
+    }
+    return colors.size>4;
+  });
+  assert(painted,id+" should paint terrain and markers");
+}
+
 try{
  const page=await browser.newPage({viewport:{width:1024,height:576}});page.setDefaultTimeout(45000);
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -19,6 +32,11 @@ try{
  await test("WebGL frame and Blender environment",async()=>{await page.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");await page.waitForFunction(()=>document.querySelector("#world").dataset.environment==="millstream");assert.equal(await page.locator("#fallback").isVisible(),false)});
  await test("Both Meshy actors are loaded",async()=>{
    assert.deepEqual([...actorResponses].sort(),["kenny-soft-smile-meshy-web.glb","phoenix-meshy-web.glb"]);
+ });
+ await test("Minimap paints before the welcome dialog closes",async()=>{
+   assert.equal(await page.locator("#welcome").isVisible(),true);
+   await assertMapPainted(page,"#miniMap");
+   assert.equal(await page.locator("#mapNorth").textContent(),"B");
  });
  await test("English onboarding",async()=>{await page.locator("#welcome [data-locale]").selectOption("en");await page.locator("#name").fill("Explorer");await page.locator("#nameform button").click();assert.equal(await page.locator("html").getAttribute("lang"),"en");assert.equal(await page.locator("#welcome").isVisible(),false)});
  await page.screenshot({path:"qa-output/island-desktop.png"});
@@ -56,6 +74,8 @@ try{
    await page.locator("#settingsButton").click();
    await page.locator("#settings [data-locale]").selectOption("vi");
    assert.equal(await page.locator("html").getAttribute("lang"),"vi");
+   assert.equal(await page.locator("#mapNorth").textContent(),"B");
+   assert.match(await page.locator("#objective").textContent(),/Huy hiệu/);
    await page.locator("#settings [data-pref=quality]").selectOption("low");
    await page.reload();
    await page.waitForFunction(()=>document.querySelector("#world").dataset.ready==="true");
@@ -67,6 +87,10 @@ try{
  await test("Map and journal open from gameplay and reflect saved quest",async()=>{
    await page.keyboard.press("m");
    await page.locator("#mapPanel").waitFor({state:"visible"});
+   await assertMapPainted(page,"#valleyMap");
+   const faces=await page.evaluate(()=>document.fonts.load("700 30px Lora","Thung lũng Cối Xay").then(loaded=>loaded.length));
+   assert.equal(faces,2);
+   await page.screenshot({path:"qa-output/refinement-map.png"});
    await page.locator("#mapSummary").filter({hasText:"20 m"}).waitFor({state:"visible"});
    await page.keyboard.press("Escape");
    await page.locator("#mapPanel").waitFor({state:"hidden"});
@@ -92,6 +116,7 @@ try{
    await page.keyboard.press("Escape");
    assert.equal(await page.locator("#kennyStudio").isVisible(),false);
    assert.equal(await page.evaluate(()=>document.activeElement.tagName),"CANVAS");
+   await assertMapPainted(page,"#miniMap");
  });
  await test("Pause and blur reset held movement",async()=>{
    await page.keyboard.down("w");
@@ -144,7 +169,25 @@ try{
    const stop=await value("z");
    await mobile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    assert(Math.abs(Number(await value("z"))-Number(stop))<=.03);
+   await assertMapPainted(mobile,"#miniMap");
+   await mobile.evaluate(()=>document.fonts.ready.then(()=>true));
    await mobile.screenshot({path:"qa-output/island-mobile.png"});
+   await mobile.locator("#pauseButton").tap();
+   await mobile.locator("#settingsButton").tap();
+   await mobile.locator("#settings [data-locale]").selectOption("en");
+   assert.equal(await mobile.locator("#playerName").textContent(),"Explorer");
+   assert.equal(await mobile.locator("#mapNorth").textContent(),"N");
+   assert.match(await mobile.locator("#mobileGuide").getAttribute("aria-label"),/Follow Phoenix/);
+   await mobile.locator("#closeSettings").tap();
+   await mobile.locator("#resume").tap();
+   await mobile.setViewportSize({width:390,height:844});
+   await mobile.waitForFunction(()=>{
+     const range=document.querySelector("#questDistance").getBoundingClientRect();
+     const quest=document.querySelector(".quest-tracker").getBoundingClientRect();
+     return range.height>0&&(range.left>=quest.right||range.top>=quest.bottom);
+   });
+   await assertMapPainted(mobile,"#miniMap");
+   await mobile.screenshot({path:"qa-output/refinement-mobile-portrait.png"});
    assert.deepEqual(mobileErrors,[]);
  });
  console.log(JSON.stringify({passed:results.length,results},null,2));

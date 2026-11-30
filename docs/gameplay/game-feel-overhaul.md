@@ -51,3 +51,14 @@ Acceptance: smooth movement and stopping; stable camera; natural transitions; re
 Implement vertical slices in order A → B → C → D; test each before next. Reuse components; avoid unnecessary dependencies and regressions. Update existing docs or add gameplay design, input, character, camera, interaction, companion, HUD, performance budget, acceptance criteria and playtest report under docs/gameplay as appropriate; no duplicate docs.
 Deliver changed source/files, architecture summary, desktop/mobile screenshots, build/test results, measured profiling if available, fixed issues, remaining blockers and missing animation/assets, run/test instructions and milestone commits if permitted. Report any unverified criteria explicitly.
 Do not stop at planning. Implement, run, test, inspect, fix and validate. Do not expand scope into visual overhaul or new educational content.
+
+
+## Visual refinement
+
+The HUD keeps the Desktop wireframe’s functional placement. On touch screens, the quest stays readable, the touch actions use their own layout, and the contextual interaction only appears in range. The status bar shows actual quest progress and the reward counter shows earned stars. The HUD’s action, status and quest icons use the SVG kit at `v2/gameplay/ui-kit.svg`. Display headings use self-hosted [Lora](https://fonts.google.com/specimen/Lora) with Vietnamese glyphs and the bundled SIL Open Font License.
+
+The visual pass used the clear map markers and key bindings in [Fantasy Life i](https://gamewith.jp/fantasylife-i/499224), the contextual touch controls in [PowerZ](https://www.geekjunior.fr/jeu-video-educatif-powerz-disponible-android-46730/), and the uncluttered center view in [Kena: Bridge of Spirits](https://www.gamepressure.com/kena-bridge-of-spirits/hunter-path/z0f064). Kenny's follow camera was brought closer and aimed higher. The existing character viewer keeps its own camera.
+
+The minimap renders through onboarding, pause and character viewer transitions. It uses the same terrain data and marker positions as the full map. The locale switch updates dynamic HUD and map labels, and newly saved automatic nicknames follow the current language. Previously saved nicknames keep their original spelling.
+
+Run the browser smoke suite against the packaged Web build. Review `island-desktop.png`, `desktop-station.png`, `refinement-map.png`, `island-mobile.png` and `refinement-mobile-portrait.png` in `qa-output/`. Physical-device FPS and original rig/clip acceptance belong to the gameplay milestones.
