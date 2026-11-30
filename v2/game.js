@@ -167,6 +167,7 @@ function refresh(){
   $("playerName").textContent=displayName();
   $("questProgress").value=done;
   $("objective").textContent=t(done?"done":"objective");
+  $("objective").parentElement.toggleAttribute("data-complete",Boolean(done));
   $("hint").textContent=t(done?"hintDone":guide?"hintGuide":"hint")+` (${done}/1)`+(saveFailed?" · "+t("saveError"):"");
   $("guide").setAttribute("aria-pressed",String(guide));
   $("mobileGuide").setAttribute("aria-pressed",String(guide));
@@ -202,12 +203,14 @@ function applyQuality(){
   qualityWindow=qualityFrames=0;qualityWarmup=.7;
 }
 applyQuality();
+document.body.toggleAttribute("data-hud-reduced-motion",preferences.state.reduce);
 for(const field of document.querySelectorAll("[data-pref]")){
   const key=field.dataset.pref;
   if(field.type==="checkbox")field.checked=preferences.state[key];else field.value=preferences.state[key];
   field.addEventListener("input",()=>{
     preferences.update(key,field.type==="checkbox"?field.checked:field.value);
     if(key==="quality")applyQuality();
+    if(key==="reduce")document.body.toggleAttribute("data-hud-reduced-motion",preferences.state.reduce);
     if(key==="master"||key==="music"||key==="sfx")audio.sync();
   });
 }

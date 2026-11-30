@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "assets": {
+    "phoenix": {
+      "file": "phoenix.webp",
+      "width": 310,
+      "height": 309,
+      "type": "icon"
+    },
+    "explore": {
+      "file": "explore.webp",
+      "width": 305,
+      "height": 318,
+      "type": "icon"
+    },
+    "journal": {
+      "file": "journal.webp",
+      "width": 274,
+      "height": 298,
+      "type": "icon"
+    },
+    "inventory": {
+      "file": "inventory.webp",
+      "width": 285,
+      "height": 290,
+      "type": "icon"
+    },
+    "reward-star": {
+      "file": "reward-star.webp",
+      "width": 289,
+      "height": 259,
+      "type": "icon"
+    },
+    "map": {
+      "file": "map.webp",
+      "width": 301,
+      "height": 242,
+      "type": "icon"
+    },
+    "crystal": {
+      "file": "crystal.webp",
+      "width": 286,
+      "height": 266,
+      "type": "icon"
+    },
+    "settings": {
+      "file": "settings.webp",
+      "width": 294,
+      "height": 251,
+      "type": "icon"
+    },
+    "pause": {
+      "file": "pause.webp",
+      "width": 286,
+      "height": 273,
+      "type": "icon"
+    },
+    "exit": {
+      "file": "exit.webp",
+      "width": 286,
+      "height": 268,
+      "type": "icon"
+    },
+    "dialogue": {
+      "file": "dialogue.webp",
+      "width": 272,
+      "height": 241,
+      "type": "icon"
+    },
+    "reward-chest": {
+      "file": "reward-chest.webp",
+      "width": 308,
+      "height": 241,
+      "type": "icon"
+    },
+    "avatar-frame": {
+      "file": "avatar-frame.webp",
+      "width": 304,
+      "height": 300,
+      "type": "frame"
+    },
+    "minimap-frame": {
+      "file": "minimap-frame.webp",
+      "width": 309,
+      "height": 292,
+      "type": "frame"
+    },
+    "button-plaque": {
+      "file": "button-plaque.webp",
+      "width": 311,
+      "height": 154,
+      "type": "frame"
+    },
+    "quest-panel": {
+      "file": "quest-panel.webp",
+      "width": 314,
+      "height": 267,
+      "type": "frame"
+    },
+    "jump": {
+      "file": "jump.svg",
+      "width": 128,
+      "height": 128,
+      "type": "control"
+    },
+    "sprint": {
+      "file": "sprint.svg",
+      "width": 128,
+      "height": 128,
+      "type": "control"
+    },
+    "interact": {
+      "file": "interact.svg",
+      "width": 128,
+      "height": 128,
+      "type": "control"
+    },
+    "joystick-base": {
+      "file": "joystick-base.svg",
+      "width": 128,
+      "height": 128,
+      "type": "control"
+    },
+    "joystick-thumb": {
+      "file": "joystick-thumb.svg",
+      "width": 128,
+      "height": 128,
+      "type": "control"
+    }
+  },
+  "palette": {
+    "cream": "#FFF1D4",
+    "gold": "#E7B34E",
+    "purple": "#A16BC7",
+    "ink": "#805137",
+    "green": "#91B96A"
+  }
+}

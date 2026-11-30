@@ -6,6 +6,7 @@ const terrainBands=["#bfc797","#adc38a","#95b278","#829e6e","#718e68"];
 
 export function createHud(T,{get,t,floor,obstacles,station}) {
   const mini=get("miniMap"),map=get("valleyMap"),compass=get("compass");
+  const mapButton=get("mapButton");
   const compassLabels=Array.from(compass.children).slice(0,5);
   const mapPanel=get("mapPanel"),mapNorth=get("mapNorth"),pin=get("compassPin"),noticeLabel=get("notice");
   const mapBackground=document.createElement("canvas");
@@ -20,6 +21,7 @@ export function createHud(T,{get,t,floor,obstacles,station}) {
   const measureHud=()=>{hudBounds=reservedHud.map(node=>node.getBoundingClientRect())};
   const hudObserver=new ResizeObserver(measureHud);
   reservedHud.forEach(node=>hudObserver.observe(node));
+  mini.addEventListener("contextlost",()=>{mapButton.disabled=true});
   mini.addEventListener("contextrestored",()=>{miniDirty=true});
   map.addEventListener("contextrestored",()=>{largeMapDirty=true});
   mapBackground.addEventListener("contextrestored",()=>{mapDirty=true});
@@ -77,7 +79,10 @@ export function createHud(T,{get,t,floor,obstacles,station}) {
       lastMapX=x;lastMapZ=z;lastMapHeading=heading;
       miniDirty=largeMapDirty=true;
     }
-    if(miniDirty&&drawMap(mini,x,z,heading))miniDirty=false;
+    if(miniDirty&&drawMap(mini,x,z,heading)){
+      miniDirty=false;
+      mapButton.disabled=false;
+    }
     if(includeFull&&largeMapDirty&&drawMap(map,x,z,heading))largeMapDirty=false;
   }
 
