@@ -11,7 +11,7 @@ Trẻ khám phá thế giới 3D tự do, Phoenix dẫn nhiệm vụ chính; ki�
 - Phoenix có chế độ đi theo hoặc dẫn tới điểm nhiệm vụ bằng script, không gọi AI.
 - Quest mẫu: Trạm Cầu Vồng (tập 11 từ V1): tìm trạm → tương tác mô phỏng ánh sáng qua giọt nước → trả lời câu hỏi → nhận sao/huy hiệu; chơi lại không cộng trùng.
 - Lưu tiến trình và biệt danh local; cho phép reset có xác nhận. Không tài khoản, không dữ liệu trẻ lên server.
-- V1 vẫn ở index.html; V2 thử nghiệm ở v2/index.html. Không merge tới khi nghiệm thu.
+- V1 vẫn trong `index.html?legacy`; trang gốc mặc định mở V2 tại `v2/index.html`. Không merge tới khi nghiệm thu.
 
 ## Art Direction (đã chốt)
 Stylized Fantasy 3D: hình khối tròn mềm, tỷ lệ chibi thân thiện, màu sắc tươi dịu, vật liệu đơn giản nhưng có chiều sâu, môi trường cổ tích ấm áp. Phoenix giữ nhận diện V1: mũ trùm kem, tai hồng, mắt có điểm sáng, nụ cười nhỏ, quả cầu tím. Không tạo hình quái vật, không đòi photorealism hay chất lượng AAA. Duyệt bằng ảnh render thật ở khoảng cách camera gameplay và cận cảnh, không dùng ảnh concept thay cho kết quả. Mục tiêu là đẹp và nhất quán trong ngân sách web/mobile.
@@ -50,7 +50,7 @@ M5+ — family, AI, creative, multiplayer theo roadmap.
 - Guide tới trạm, không khóa khả năng tự khám phá.
 - Chỉ tương tác khi tới gần, mở/đóng modal không kẹt input, trả lời sai có thể thử lại.
 - Quest hoàn thành một lần → đúng 1 sao; reload còn trạng thái; reset xóa đúng dữ liệu V2; storage hỏng không crash.
-- Không thay đổi index.html V1. Không tuyên bố đạt hiệu năng/QA trước khi chạy trên thiết bị.
+- Giữ nguyên gameplay V1 sau lối vào `?legacy`. Không tuyên bố đạt hiệu năng thiết bị thật trước khi đo trên thiết bị.
 - Mục tiêu hiệu năng ban đầu: 30 FPS trên điện thoại tầm trung (thiết bị benchmark chưa chốt), 60 FPS desktop khi có thể. Đo thực tế trước khi nghiệm thu.
 - Mô phỏng khoa học cần kiểm duyệt nội dung; cầu vồng minh họa sự tán sắc, khúc xạ và phản xạ trong giọt nước, không phải ray tracing vật lý.
 

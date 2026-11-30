@@ -2,3 +2,132 @@
 .hud-right{display:flex;align-items:flex-start;gap:8px;pointer-events:auto}.locale-label{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:#fffdf0eb;font-size:12px;font-weight:700}.locale-label select{max-width:110px;border:1px solid #d3c5e5;border-radius:8px;background:#fff;color:#51378b;padding:6px;font:inherit}.hud-right .stars{white-space:nowrap}dialog>.locale-label{margin-bottom:14px;display:flex;flex-direction:row;align-items:center}.hud .locale-label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:700px){.hud-right{gap:4px}.locale-label{padding:3px}.locale-label select{max-width:88px;font-size:11px;padding:5px}.brand{letter-spacing:.3px}.hud .stars{padding:7px 8px}.bottom button{white-space:normal}}
 
 canvas:focus{outline:none}.touch .pad button:active{background:#c6e7ee;color:#356178}.quest{max-height:40vh;overflow:auto}.quest button{max-width:100%}@media(max-width:480px){.quest{width:min(230px,65vw)}.quest h1{line-height:1.15}.quest small{font-size:9px}.bottom #near{max-width:48%;line-height:1.2}.bottom div{gap:5px}.bottom button{padding:7px 6px}.touch{bottom:88px}.brand small{letter-spacing:.65px}}
+
+.welcome-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+  border-radius: 14px;
+}
+
+.view-kenny {
+  position: absolute;
+  top: max(80px, calc(env(safe-area-inset-top) + 64px));
+  right: max(20px, env(safe-area-inset-right));
+  min-height: 42px;
+}
+
+body.inspecting-kenny #world {
+  background: radial-gradient(ellipse at 50% 39%, #fff9e9 0%, #efe4fb 52%, #cdd9fa 100%);
+}
+
+body.inspecting-kenny canvas {
+  cursor: grab;
+}
+
+body.inspecting-kenny canvas:active {
+  cursor: grabbing;
+}
+
+body.inspecting-kenny .hud,
+body.inspecting-kenny .view-kenny,
+body.inspecting-kenny .quest,
+body.inspecting-kenny .bottom,
+body.inspecting-kenny .touch {
+  visibility: hidden;
+}
+
+.kenny-studio:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: auto 1fr auto / 1fr auto;
+  padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.studio-heading h1 {
+  margin: 0;
+  color: #483173;
+  font: 700 clamp(29px, 5vw, 52px)/1 Georgia, serif;
+}
+
+.studio-heading p,
+.studio-tools p {
+  margin: 6px 0 0;
+  color: #513f72;
+  font-size: 13px;
+}
+
+.studio-close {
+  align-self: start;
+  justify-self: end;
+  pointer-events: auto;
+}
+
+.studio-tools {
+  grid-area: 3 / 1 / 4 / 3;
+  justify-self: center;
+  text-align: center;
+}
+
+.studio-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: #fffaf0ef;
+  border: 1px solid white;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px #62558b2e;
+  pointer-events: auto;
+}
+
+.studio-controls button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 7px 12px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.studio-controls button[aria-pressed="true"] {
+  color: white;
+  background: #7450ae;
+}
+
+@media (max-width: 700px) {
+  .view-kenny {
+    top: max(51px, calc(env(safe-area-inset-top) + 46px));
+    right: max(10px, env(safe-area-inset-right));
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .kenny-studio:not([hidden]) {
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+
+  .studio-close {
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 700px) and (max-width: 520px) {
+  #welcome {
+    padding: 16px;
+  }
+
+  #welcome p {
+    margin: 10px 0;
+  }
+
+  .welcome-art {
+    max-height: 21dvh;
+    margin-bottom: 12px;
+    object-fit: cover;
+    object-position: center 35%;
+  }
+}

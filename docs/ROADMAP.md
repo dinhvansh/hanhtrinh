@@ -1,5 +1,5 @@
 # Roadmap Phoenix World
-Cập nhật 27/11/2026 — tài liệu định hướng, chưa triển khai tính năng mới.
+Cập nhật 30/11/2026 — R1 Web MVP đang nghiệm thu hình ảnh và hiệu năng.
 
 ## Tầm nhìn đã thống nhất
 Game phiêu lưu khoa học 3D cho trẻ, chạy nhảy tự do trong các vùng nhỏ, Phoenix dẫn nhiệm vụ chính. Game, YouTube và gia đình bổ trợ nhau. Hòn đảo cá nhân, Family Quest, phần thưởng thực tế và AI companion là hướng phát triển dài hạn.
@@ -8,12 +8,17 @@ Game phiêu lưu khoa học 3D cho trẻ, chạy nhảy tự do trong các vùng
 | Release | Phạm vi | Điều kiện nghiệm thu |
 |---|---|---|
 | R0 — V1 baseline | Giữ nguyên 8 trạm; kiểm thử hồi quy, mobile, WebGL | Luồng chơi gốc hoạt động |
-| R1 — Playable adventure (MVP) | 1 đảo nhỏ, nhân vật góc nhìn thứ ba chạy/nhảy, camera, va chạm, Phoenix dẫn đường bằng script, 1 nhiệm vụ khoa học hoàn chỉnh, phần thưởng và lưu local | Từ tạo nhân vật tới hoàn thành quest, nhận thưởng, tải lại vẫn chơi tiếp; desktop/mobile |
+| R1 — Playable adventure (Web MVP) | Thung lũng GLB, Kenny góc nhìn thứ ba, camera, va chạm, Phoenix dẫn đường bằng script, 1 nhiệm vụ khoa học, phần thưởng và lưu local | Quest/thưởng/tải lại qua smoke test Web; còn đo FPS trên thiết bị GPU và duyệt hình ảnh |
 | R2 — Science expansion | Đưa 8 trạm V1 vào trải nghiệm mới theo từng lát cắt; mở rộng dần tới 30 trạm với nội dung đã duyệt | Thêm trạm bằng dữ liệu/module; không phá tiến trình cũ |
 | R3 — Phoenix Family | Tài khoản phụ huynh, hồ sơ trẻ, giao nhiệm vụ ngoài đời, xác nhận hoàn thành, đổi và xác nhận trao quà; backend phân quyền và ledger chống nhận trùng | Một vòng giao nhiệm vụ đến trao quà chạy xuyên suốt, quyền phụ huynh được kiểm thử |
 | R4 — Phoenix AI | Hỏi đáp khoa học đã duyệt, game context, tool gateway giới hạn, text trước rồi voice; phụ huynh opt-in, tối thiểu dữ liệu; script fallback | Kiểm thử an toàn và chi phí; AI không tự phê duyệt hoặc cộng thưởng |
 | R5 — Island Creative | Mở khóa công trình, sưu tập, trang trí đảo; mở rộng theo nội dung | Lưu/khôi phục đảo, không bắt buộc quà thật để tiến bộ |
 | R6 — Family Multiplayer (backlog dài hạn) | Đảo riêng cho anh chị em, thăm đảo gia đình, avatar phụ huynh, nhiệm vụ chung | Chỉ gia đình được xác nhận; không chat người lạ; đánh giá chi phí realtime, quyền truy cập và an toàn trước khi làm |
+| Tương lai — Android/iOS | Đánh giá sau khi Web MVP ổn định | Chưa triển khai đóng gói mobile hoặc Capacitor trong R1 |
+
+## R1 hiện tại
+
+Game V2 dùng môi trường Blender GLB và bộ asset KayKit/Quaternius CC0 thay cho cảnh dựng khối trong luồng chơi thường. Kenny và Phoenix dùng model Meshy trong game và ảnh màn chào. Kenny dùng lưới mới có nụ cười nhẹ, rig Mixamo và phản ứng nghiêng đầu khi tò mò hoặc quay mặt về camera khi nhận sao. Lưới mới chưa có rig gương mặt. Còn đo FPS và kiểm tra hình ảnh trên máy có GPU trước khi chốt phát hành.
 
 ## Quy tắc chống scope creep
 - Chỉ triển khai một vertical slice tại một thời điểm, nghiệm thu rồi mới mở slice tiếp.

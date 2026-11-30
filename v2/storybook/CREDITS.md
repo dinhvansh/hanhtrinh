@@ -6,4 +6,6 @@ The mill, cottages, stone bridge, well, farm props, lily pads and clouds are fro
 
 Fern Scout and Lantern Phoenix are original Phoenix World characters. Travellers.blend contains both models and the packed, hand-drawn facial expression atlases. Travellers.glb contains the runtime actors and their animation pivots.
 
-Kenny-and-Phoenix.blend and its GLB are the Kenny World character pass. Kenny follows the approved costume in docs/kenny-art/02-kenny.png and reuses the original traveller animation pivots and expression atlas. Phoenix retains the original companion mesh.
+Kenny-and-Phoenix.blend and its GLB preserve the earlier Kenny World character pass. Kenny follows the approved costume in docs/kenny-art/02-kenny.png and reuses the original traveller animation pivots and expression atlas. Phoenix retains the original companion mesh in that pass.
+
+The Web game uses kenny-soft-smile-meshy-web.glb and phoenix-meshy-web.glb from the project owner's Meshy exports. The new Kenny uses the approved closed-mouth reference generated from the existing Kenny image. The textured mesh was reduced to 27,000 triangles and rebound to the previous Kenny Mixamo rig with Idle, Walking, Running, and Regular_Jump clips. Phoenix uses the Hover clip added to the supplied mesh. The runtime copies use WebP textures and cap normal and material maps at 1024 pixels. The welcome image was rendered from these runtime copies in the Three.js art preview.

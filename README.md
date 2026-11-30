@@ -1,6 +1,10 @@
 # Hành Trình Khám Phá Cùng Phoenix
 Web game khoa học đời sống dành cho trẻ, dựa trên series của kênh Văn Công Nghệ.
 
+## Web Game hiện tại — Kenny World
+
+Chạy `python -m http.server 8000` từ thư mục repo và mở `http://localhost:8000/`. Trang gốc đưa vào Web Game V2; V1 vẫn ở `http://localhost:8000/index.html?legacy`. Cảnh dùng GLB Blender với nhà, cầu, suối, địa hình và cây từ các bộ asset CC0 ghi tại [v2/storybook/CREDITS.md](v2/storybook/CREDITS.md). Chỉ phát triển Web trong giai đoạn này.
+
 ## Baseline V1 — 26/11/2026
 Mở index.html bằng trình duyệt hoặc phục vụ bằng máy chủ web tĩnh. Không cần build hay backend. Three.js và hình ảnh được nhúng; Google Fonts và video YouTube cần mạng.
 - 4 vùng: Cơ Thể, Nhà Bếp, Trong Nhà, Thiên Nhiên; 8 trạm, 2 câu đố/trạm.

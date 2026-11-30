@@ -2,6 +2,14 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
+    <script>
+      if (!new URLSearchParams(location.search).has("legacy")) {
+        const game = new URL("v2/", location.href);
+        game.search = location.search;
+        game.hash = location.hash;
+        location.replace(game);
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
