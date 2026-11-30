@@ -16,7 +16,11 @@ const [landscape,kenny,phoenix]=await Promise.all(urls.map(async path=>{
 root.add(landscape.scene);
 landscape.scene.traverse(node=>{
   if(!node.isMesh)return;
-  node.castShadow=true;node.receiveShadow=true;
+  const name=node.name;
+  // Distant silhouettes and the thin stream/flower details stay visible in
+  // the main pass. Only nearby solid scenery needs to enter the shadow map.
+  node.castShadow=!/^(Bluebell ridge|Millstream|Silver in the current|Meadow embroidery)/.test(name);
+  node.receiveShadow=!name.startsWith("Bluebell ridge");
   for(const material of [].concat(node.material)){
     if(/^Haze [0-2]$/.test(material.name)){
       material.color.set([0x86b4cc,0xaacbd7,0xd0e2de][Number(material.name.at(-1))]);

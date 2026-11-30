@@ -105,12 +105,14 @@ export function createCompanion(position,floor,obstacles,station) {
       state.moving=false;
       return state;
     }
-    if(state.waiting)path=[];
-    else if(nav.segment(position.x,position.z,tx,tz))path=[];
-    else if(!repath&&(path.length===0||Math.hypot(tx-lastTargetX,tz-lastTargetZ)>.8)){
-      path=nav.route(position.x,position.z,tx,tz);
-      lastTargetX=tx;lastTargetZ=tz;
-      repath=.32;
+    if(state.waiting){path=[];repath=0}
+    else if(!repath){
+      if(nav.segment(position.x,position.z,tx,tz))path=[];
+      else if(path.length===0||Math.hypot(tx-lastTargetX,tz-lastTargetZ)>.8){
+        path=nav.route(position.x,position.z,tx,tz);
+        lastTargetX=tx;lastTargetZ=tz;
+      }
+      repath=.24;
     }
     if(path.length){
       if(Math.hypot(position.x-path[0][0],position.z-path[0][1])<.22)path.shift();
@@ -122,7 +124,7 @@ export function createCompanion(position,floor,obstacles,station) {
     const nx=position.x+dx*factor,nz=position.z+dz*factor;
     state.moving=factor>0&&nav.valid(nx,nz);
     if(state.moving){position.x=nx;position.z=nz}
-    else if(distance>.22&&!state.waiting)repath=0;
+    else if(distance>.22&&!state.waiting)repath=Math.min(repath,.10);
     ground=damp(ground,floor(position.x,position.z),.24,dt);
     state.ground=ground;
     position.y=damp(position.y,interaction?1.12:celebrate?1.14:.65+Math.min(.24,player.y*.3),.28,dt);

@@ -83,6 +83,16 @@ try{
    await page.mouse.wheel(0,-200);
    await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.cameraDistance)<6);
  });
+ await test("Kenny viewer returns focus to gameplay",async()=>{
+   await page.keyboard.press("Escape");
+   await page.locator("#viewKenny").click();
+   await page.locator("#kennyStudio").waitFor({state:"visible"});
+   await page.locator("#kennyFace").click();
+   await page.waitForFunction(()=>Number(document.querySelector("#world").dataset.studioZoom)>.95);
+   await page.keyboard.press("Escape");
+   assert.equal(await page.locator("#kennyStudio").isVisible(),false);
+   assert.equal(await page.evaluate(()=>document.activeElement.tagName),"CANVAS");
+ });
  await test("Pause and blur reset held movement",async()=>{
    await page.keyboard.down("w");
    await page.keyboard.press("Escape");

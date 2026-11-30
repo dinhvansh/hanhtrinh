@@ -37,6 +37,7 @@ export function createGameAudio(preferences) {
     envelope.gain.exponentialRampToValueAtTime(volume,start+.018);
     envelope.gain.exponentialRampToValueAtTime(.0001,start+time);
     osc.connect(envelope);envelope.connect(channel);
+    osc.onended=()=>{osc.disconnect();envelope.disconnect()};
     osc.start(start);osc.stop(start+time+.005);
   }
   function play(name){

@@ -18,6 +18,7 @@ window.addEventListener("pointerdown",audio.unlock,{once:true});
 window.addEventListener("keydown",audio.unlock,{once:true});
 const world=$("world"), canvas=renderer.domElement;
 const qa=new URLSearchParams(location.search).has("qa"), touchDevice=matchMedia("(pointer: coarse)").matches, lowQuality=touchDevice||new URLSearchParams(location.search).get("quality")==="low";
+let qualityWindow=0,qualityFrames=0,qualityWarmup=.7;
 const systemMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const reducedMotion={get matches(){return preferences.state.reduce||systemMotion.matches}};
 const report=(key,value)=>{if(qa)world.dataset[key]=String(value)};
@@ -58,6 +59,10 @@ studioStand.visible=false;
 scene.add(studioStand);
 scene.add(new T.HemisphereLight(0xe1f3ff,0x8c7454,2));
 const sun=new T.DirectionalLight(0xfff0d1,2.7);sun.position.set(-15,25,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:70});sun.shadow.normalBias=.035;scene.add(sun);
+sun.shadow.autoUpdate=false;
+sun.shadow.needsUpdate=true;
+studioKey.shadow.autoUpdate=false;
+studioKey.shadow.needsUpdate=true;
 const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.85,...extra});
 const M={grass:mat(0x86ba6c),soil:mat(0xc59b6b),sand:mat(0xf3d5a0),water:mat(0x54b5d1,{roughness:.3}),wood:mat(0x9c6d49),leaf:mat(0x4e9c70),leaf2:mat(0xa1c773),roof:mat(0x8064ad),wall:mat(0xffe5b6),cream:mat(0xfff2d9),purple:mat(0x8c64cc),dark:mat(0x44384d),skin:mat(0xffcaa4),light:mat(0xd7c0ff,{emissive:0x9664ff,emissiveIntensity:1.1}),stone:mat(0xa7a7bd)};
 function mesh(parent,geo,material,x=0,y=0,z=0,shadow=true){const o=new T.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}
@@ -128,7 +133,7 @@ let valley;
 const floor=(x,z)=>valley?.floor(x,z)??0;
 const movement=createMovement(player.position,{floor,obstacles});
 const follow=createFollowCamera(T,camera,{floor,obstacles});
-const hud=createHud(T,{get:$,t,world,floor,obstacles,station});
+const hud=createHud(T,{get:$,t,floor,obstacles,station});
 const companion=createCompanion(phoenix.position,floor,obstacles,station);
 const particles=createGameParticles(T,scene);
 follow.reset(player.position);
@@ -169,7 +174,8 @@ function refresh(){
 }
 function persist(){saveFailed=!C.save(storage,state);refresh()}
 const dialogIds=["welcome","lesson","pause","settings","mapPanel","journal"];
-function isModal(){return dialogIds.some(id=>$(id).open)}
+const dialogs=dialogIds.map($);
+function isModal(){return dialogs.some(dialog=>dialog.open)}
 const input=createInput({
   canvas, blocked:()=>inspectingKenny?"studio":isModal(),
   onAction:handleAction,onReset:()=>{movement.stop();follow.stopOrbit()},
@@ -190,6 +196,8 @@ function applyQuality(){
   const low=preferences.state.quality==="low"||(preferences.state.quality==="auto"&&lowQuality);
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,low?1:1.6));
   renderer.shadowMap.enabled=!low;
+  sun.shadow.needsUpdate=studioKey.shadow.needsUpdate=true;
+  qualityWindow=qualityFrames=0;qualityWarmup=.7;
 }
 applyQuality();
 for(const field of document.querySelectorAll("[data-pref]")){
@@ -258,9 +266,11 @@ function setKennyView(active){
     studioYaw=studioYawGoal=-valley.faceHeading();
     studioZoom=0;
     setStudioCloseup(false);
+    studioKey.shadow.needsUpdate=true;
     closeKennyStudio.focus({preventScroll:true});
   }else{
     scene.background=studioBackground;
+    sun.shadow.needsUpdate=true;
     canvas.focus({preventScroll:true});
   }
 }
@@ -421,17 +431,25 @@ function renderKennyStudio(dt){
 const damp=T.MathUtils.damp;
 const fallbackLimbs=[...avatar.legs,...avatar.arms];
 let last=performance.now(),time=0,nearPrev=null;
-let slowFrames=0;
 let rewardTime=0,stepDistance=0,trailTime=0,companionStatus="";
+let shadowClock=0;
+function monitorQuality(elapsed){
+  if(preferences.state.quality!=="auto"||lowQuality||!valley||document.hidden||elapsed>.25)return;
+  if(qualityWarmup>0){qualityWarmup-=elapsed;return}
+  qualityWindow+=elapsed;qualityFrames++;
+  if(qualityWindow<.9)return;
+  const ratio=renderer.getPixelRatio();
+  if(qualityFrames/qualityWindow<56&&ratio>.68){
+    renderer.setPixelRatio(Math.max(.68,ratio*.84));
+    qualityWarmup=.25;
+  }
+  qualityFrames=qualityWindow=0;
+}
 function tick(now){
 const elapsed=(now-last)/1000;
 const dt=Math.min(.15,elapsed);
 last=now;
-if(elapsed>.075&&time>2)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
-if(slowFrames>=7 && renderer.getPixelRatio()>.65){
-  renderer.setPixelRatio(Math.max(.65,renderer.getPixelRatio()*.8));
-  slowFrames=0;
-}
+monitorQuality(elapsed);
 time+=dt;requestAnimationFrame(tick);
 const paused=isModal()||inspectingKenny;
 const controls=input.sample();
@@ -486,7 +504,9 @@ if(valley){
   valley.hero.position.y+=motion.ground;
   const heading=player.rotation.y+Math.PI;
   valley.hero.rotation.y=heading+celebrationTurn;
-  valley.pose(inspectingKenny?"Idle":$("lesson").open?"Interact":celebrationTime>0?"Celebrate":motion.animation,dt,motion.speed);
+  const stationOpen=$("lesson").open;
+  valley.pose(inspectingKenny?"Idle":stationOpen?"Interact":celebrationTime>0?"Celebrate":motion.animation,
+    paused&&!inspectingKenny&&!stationOpen?0:dt,motion.speed);
   // Turn the visible model for the smile without changing movement or camera.
   const difference=celebrationTime>0?yaw-valley.faceHeading():-celebrationTurn;
   celebrationTurn+=Math.atan2(Math.sin(difference),Math.cos(difference))*(1-Math.exp(-dt*12));
@@ -510,6 +530,16 @@ if(near!==nearPrev){
 }
 follow.follow(player.position,player.position.y+motion.ground,dt);
 hud.update(dt,{camera,yaw,position:player.position,heading:motion.heading,near,paused,done:C.stars(state)});
+if(renderer.shadowMap.enabled){
+  shadowClock+=dt;
+  // Keep contact shadows, but skip redundant full shadow passes between updates.
+  const rate=inspectingKenny||moving||!grounded?30:18;
+  if(shadowClock>=1/rate&&(!paused||inspectingKenny)){
+    const light=inspectingKenny?studioKey:sun;
+    light.shadow.needsUpdate=true;
+    shadowClock%=1/rate;
+  }
+}
 if(inspectingKenny)renderKennyStudio(dt);else renderer.render(scene,camera);
 if(qa){report("ready","true");report("x",player.position.x.toFixed(2));report("y",player.position.y.toFixed(2));report("z",player.position.z.toFixed(2));report("yaw",yaw.toFixed(2));report("cameraDistance",follow.distance.toFixed(2));report("cameraClearance",follow.clearance.toFixed(2));report("motion",motion.animation);report("near",near);report("guide",guide);report("companion",companionState.name);report("guideWaiting",companionState.waiting);report("companionGap",Math.hypot(phoenix.position.x-player.position.x,phoenix.position.z-player.position.z).toFixed(2))}}
 document.addEventListener("phoenix:locale",()=>{refresh();nearPrev=null;if(!isModal()&&!inspectingKenny)canvas.focus({preventScroll:true})});

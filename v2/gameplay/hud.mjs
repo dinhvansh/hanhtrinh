@@ -3,7 +3,7 @@ import {angleDelta, tuning} from "./motion.mjs";
 const radius=tuning.islandRadius;
 const scale=(v,size)=>(v/(2*radius)+.5)*size;
 
-export function createHud(T,{get,t,world,floor,obstacles,station}) {
+export function createHud(T,{get,t,floor,obstacles,station}) {
   const mini=get("miniMap"),map=get("valleyMap"),compass=get("compass");
   const compassLabels=Array.from(compass.children).slice(0,5);
   const mapBackground=document.createElement("canvas");
@@ -12,7 +12,7 @@ export function createHud(T,{get,t,world,floor,obstacles,station}) {
   const goal=new T.Vector3(),projected=new T.Vector3();
   const direction=new T.Vector3();
   let mapDirty=true,clock=0,interval=0,lastRange=-1,lastNotice=-1,viewportWidth=1,viewportHeight=1;
-  let noticeUntil=0,noticeKey="";
+  let noticeUntil=0,noticeKey="",markerX,markerY,lastMapX,lastMapZ,lastMapHeading,stationHeight=0;
   const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value};
 
   function rebuildMap() {
@@ -29,6 +29,8 @@ export function createHud(T,{get,t,world,floor,obstacles,station}) {
     for(const {x,z,r} of obstacles){
       ctx.beginPath();ctx.arc(scale(x,w),scale(z,w),Math.max(1,scale(r,w)-w/2),0,Math.PI*2);ctx.fill();
     }
+    stationHeight=floor(station.x,station.z);
+    lastMapX=lastMapZ=lastMapHeading=undefined;
     mapDirty=false;
   }
 
@@ -56,17 +58,41 @@ export function createHud(T,{get,t,world,floor,obstacles,station}) {
       get("notice").hidden=!showNotice;
       if(showNotice)setText(get("notice"),t(noticeKey));
     }
-    if(interval<.10)return;
-    interval=0;
     const dx=station.x-position.x,dz=station.z-position.z;
     const range=Math.round(Math.hypot(dx,dz));
-    if(mapDirty)rebuildMap();
-    if(!paused)drawMap(mini,position.x,position.z,heading);
-    if(get("mapPanel").open){
-      drawMap(map,position.x,position.z,heading);
-      setText(get("mapSummary"),t("mapSummary",{distance:range}));
+    if(interval>=.10){
+      interval=0;
+      if(mapDirty)rebuildMap();
+      if(!paused&&(lastMapX!==position.x||lastMapZ!==position.z||lastMapHeading!==heading)){
+        drawMap(mini,position.x,position.z,heading);
+        lastMapX=position.x;lastMapZ=position.z;lastMapHeading=heading;
+      }
+      if(get("mapPanel").open){
+        drawMap(map,position.x,position.z,heading);
+        setText(get("mapSummary"),t("mapSummary",{distance:range}));
+      }
+      if(!paused)updateCompass(yaw,dx,dz,done);
     }
     if(paused){marker.hidden=true;return}
+    camera.updateMatrixWorld();
+    goal.set(station.x,stationHeight+(near?2.45:3.68),station.z);
+    camera.getWorldDirection(direction);
+    const inFront=direction.dot(projected.copy(goal).sub(camera.position))>0;
+    projected.copy(goal).project(camera);
+    const hidden=!inFront||Math.abs(projected.x)>.94||Math.abs(projected.y)>.87||(!near&&done);
+    if(marker.hidden!==hidden)marker.hidden=hidden;
+    if(hidden)return;
+    const x=Math.round((projected.x*.5+.5)*viewportWidth),y=Math.round((.5-projected.y*.5)*viewportHeight);
+    if(x!==markerX||y!==markerY){
+      marker.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`;
+      markerX=x;markerY=y;
+    }
+    if(prompt.hidden===near)prompt.hidden=!near;
+    if(distanceLabel.hidden!==near)distanceLabel.hidden=near;
+    if(range!==lastRange){lastRange=range;setText(distanceLabel,range+" m")}
+  }
+
+  function updateCompass(yaw,dx,dz,done){
     const n=t("north"),e=t("east"),s=t("south"),w=t("west");
     const labels=[n,n+e,e,s+e,s,s+w,w,n+w];
     const sector=((Math.round(-yaw/(Math.PI/4))%8)+8)%8;
@@ -74,18 +100,6 @@ export function createHud(T,{get,t,world,floor,obstacles,station}) {
     const off=angleDelta(yaw,Math.atan2(-dx,-dz));
     compass.style.setProperty("--pin",String(Math.round(-Math.max(-1,Math.min(1,off/(Math.PI*.58)))*63))+"px");
     get("compassPin").hidden=done;
-    camera.updateMatrixWorld();
-    goal.set(station.x,floor(station.x,station.z)+(near?2.45:3.68),station.z);
-    camera.getWorldDirection(direction);
-    const inFront=direction.dot(projected.copy(goal).sub(camera.position))>0;
-    projected.copy(goal).project(camera);
-    marker.hidden=!inFront||Math.abs(projected.x)>.94||Math.abs(projected.y)>.87||(!near&&done);
-    if(marker.hidden)return;
-    const x=Math.round((projected.x*.5+.5)*viewportWidth),y=Math.round((.5-projected.y*.5)*viewportHeight);
-    marker.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`;
-    prompt.hidden=!near;
-    distanceLabel.hidden=near;
-    if(range!==lastRange){lastRange=range;setText(distanceLabel,range+" m")}
   }
 
   return {update,resize,notice,rebuild:()=>{mapDirty=true}};

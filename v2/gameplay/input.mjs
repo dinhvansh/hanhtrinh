@@ -106,9 +106,8 @@ export function createInput({canvas,blocked,onAction,onReset,onStudioLook}) {
   function sample() {
     frame.x=stickX;frame.z=stickZ;
     frame.sprint=keys.has("Shift");
-    for(const key of keys)if(directions[key]){
-      frame.x+=directions[key][0];frame.z+=directions[key][1];
-    }
+    frame.x+=Number(keys.has("d")||keys.has("ArrowRight"))-Number(keys.has("a")||keys.has("ArrowLeft"));
+    frame.z+=Number(keys.has("s")||keys.has("ArrowDown"))-Number(keys.has("w")||keys.has("ArrowUp"));
     for(const value of pointers.values()){
       if(value===Action.Sprint)frame.sprint=true;
       else if(directions[value]){frame.x+=directions[value][0];frame.z+=directions[value][1]}

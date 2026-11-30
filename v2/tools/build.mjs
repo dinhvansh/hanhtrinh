@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const root = resolve(import.meta.dirname, "../..");
 const vendor = join(root, "v2/vendor");
-const runtime = new Set([".html",".css",".js",".mjs",".glb",".gltf",".bin",".wasm",".webp",".png",".jpg",".svg",".json",".txt",".woff2"]);
+const runtime = new Set([".html",".css",".js",".mjs",".glb",".gltf",".bin",".wasm",".webp",".png",".jpg",".svg",".json",".txt",".woff2",".md"]);
 const included = name => runtime.has(name.slice(name.lastIndexOf(".")).toLowerCase());
 
 async function verifyScripts(dir) {
