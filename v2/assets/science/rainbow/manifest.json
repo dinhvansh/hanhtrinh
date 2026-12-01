@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "status": "procedural draft geometry; Unity visual QA pending",
+  "source": "Original procedural meshes generated for Kenny World; no external Meshy credit spent",
+  "units": "meters, Y up",
+  "assets": [
+    {
+      "file": "prism-pedestal.glb",
+      "triangles": 224,
+      "bytes": 18724,
+      "nodes": 4
+    },
+    {
+      "file": "light-projector.glb",
+      "triangles": 468,
+      "bytes": 38652,
+      "nodes": 8
+    },
+    {
+      "file": "experiment-table.glb",
+      "triangles": 192,
+      "bytes": 21696,
+      "nodes": 16
+    },
+    {
+      "file": "observation-board.glb",
+      "triangles": 132,
+      "bytes": 15292,
+      "nodes": 11
+    },
+    {
+      "file": "leaf-dewdrop.glb",
+      "triangles": 492,
+      "bytes": 37896,
+      "nodes": 4
+    },
+    {
+      "file": "droplet-viewer.glb",
+      "triangles": 480,
+      "bytes": 39132,
+      "nodes": 8
+    },
+    {
+      "file": "sluice-gate.glb",
+      "triangles": 272,
+      "bytes": 28856,
+      "nodes": 18
+    },
+    {
+      "file": "garden-sprayer.glb",
+      "triangles": 372,
+      "bytes": 31136,
+      "nodes": 7
+    },
+    {
+      "file": "science-kiosk.glb",
+      "triangles": 540,
+      "bytes": 60892,
+      "nodes": 45
+    }
+  ]
+}
