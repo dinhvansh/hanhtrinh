@@ -1,0 +1,5 @@
+# Product scope
+One compact starter island with village, woodland, stream/waterfall areas; multiple lessons reuse the same environment. Target 10 lessons over time, not 10 maps. MVP first vertical slice: rainbow lesson.
+Core flow: Main Menu -> Main Hub -> choose journey/world map -> explore area -> embedded experiment -> discovery journal/reward -> return hub.
+Main Hub is distinct from gameplay HUD. Show Kenny, Phoenix, current journey, continue/explore action, world map, journal and settings. Future inventory, wardrobe, achievements, parent portal as functionality becomes available; do not ship dead buttons or dashboard-style clutter. Main menu: start/continue/settings. Gameplay: compact objective, context action, player status and optional minimap only if functional.
+Unity developer has creative freedom over movement, camera, layouts, level geometry, interaction and mechanics. Do not carry over legacy movement requirements. Retain story and learning-by-doing. Age 6–10 and 10–15 minutes are provisional design targets. No monetization or paid asset purchases authorized. Parent rewards and Vietnam Island on roadmap.

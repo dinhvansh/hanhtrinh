@@ -1,0 +1,6 @@
+# Art direction
+Stylized Fantasy 3D · Cozy Educational Adventure · game-ready low-poly. Warm, playful, readable, not photoreal or cinematic. Kenny wears yellow cap with Kenny lettering; use official model instead of generating a replacement. Phoenix uses official model.
+Palette: honey yellow #E6B54F (roofs/identity), warm cream #F5E5BC (walls/panels), wood brown #A67B48, vegetation green #8DBB58, water blue #80C8E5, pastel purple #9271C4 (minor magical/UI accents only). Keep natural variation, not uniformly purple roofs.
+Use rounded/faceted silhouettes, shared materials, modular repetition, restrained detail, simple URP lighting and shadows. Aim for an achievable real-time Unity scene, not a promotional illustration. No volumetric fog, massive cliffs, excessive particles, cinematic reflections or dense vegetation as acceptance requirements.
+Reference sources already in repo: docs/kenny-art/01-world.png, 02-kenny.png, 03-modular-assets.png; v2/assets/ui/kenny-v1/. New chat concept sheets are illustrative, not actual 3D models.
+Visual review: actual imported model scale, material/texture appearance, character recognizability, landscape composition, consistent palette, legible HUD, clear interactable silhouette. Inspect screenshots from Play Mode and Web build; fix visibly bad assets instead of accepting primitive placeholders.
